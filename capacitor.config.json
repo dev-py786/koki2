@@ -1,0 +1,6 @@
+{
+  "appId": "com.lastwind.game",
+  "appName": "آخرین کوک",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
