@@ -1,0 +1,99 @@
+================================================================================
+آخرین کوک (THE LAST WIND) — پکیج جامع پرامپت‌های تمام جزئیات باقی‌مانده (فاز ۲)
+================================================================================
+راهنما:
+این فایل شامل پرامپت دقیقِ تک‌تک بخش‌های باقی‌ماندهٔ بازی است که فعلاً با HTML/CSS یا
+گرافیک برداری رسم شده‌اند — از جمله:
+- تمام دکمه‌های منو، دکمه‌های لمسی مخصوص موبایل/اندروید و اجزای HUD
+- تمام سطح زمین‌ها، سکوها، پل‌ها، نرده‌ها (حفاظ‌های روی سکو) و نردبان
+- تمام تله‌ها، دروازه‌ها، کنسول معماها و آیتم‌های مخفی
+- تمام قطعات گرافیکی داخل پنجرهٔ معماها (چرخ‌دنده‌ها، لوله‌ها، ترازو، پژواک، ضربان و...)
+
+نکتهٔ مهم: تمام پرامپت‌های زیر عمداً بدون متن و بدون حروف کیبورد طراحی شده‌اند.
+روی پس‌زمینهٔ مشکی خالص (#000000) تولید می‌شوند تا برش و شفاف‌سازی (Transparent PNG)
+آن‌ها با بالاترین کیفیت ممکن انجام شود.
+
+--------------------------------------------------------------------------------
+بخش ۱: تایل‌ستِ سکوها، زمین و نرده‌ها (Platforms, Ground & Railings)
+--------------------------------------------------------------------------------
+
+[19] tile_platforms_stone_and_brass.png (Aspect Ratio: 4:3 | Two horizontal strips stacked)
+Prompt:
+2D indie game modular platform tile set showing two horizontal side-view ground beams stacked vertically with wide black space between them: top beam is a heavy riveted oxidized brass clockwork girder with warm beveled golden bronze rail and tiny brass rivets; bottom beam is dark indigo carved gothic castle stone masonry blocks with subtle frost edges and top stone slab rim, crisp hand-painted 2D platformer art style, isolated on pure solid black (#000000) background, no text.
+
+[20] tile_platforms_ice_and_bridge.png (Aspect Ratio: 4:3 | Two horizontal strips stacked)
+Prompt:
+2D indie game modular platform tile set showing two horizontal side-view platform strips stacked vertically with wide black space between them: top strip is a translucent faceted sapphire glacier ice slab with snow-dusted top frost rim; bottom strip is an antique dark oak wood and copper-riveted suspension bridge plank beam with warm amber highlights, crisp painterly 2D platformer game asset, isolated on pure solid black (#000000) background, no text.
+
+[21] prop_railings_and_fences.png (Aspect Ratio: 4:3 | Two decorative railing strips stacked)
+Prompt:
+2D indie game architectural environment sprite set showing two horizontal steampunk decorative balcony railings and fences stacked vertically with wide black space: top piece is an ornate antique bronze and wrought-iron filigree railing with miniature interlocking gears and frost crystals along the handrail; bottom piece is a rugged dark iron safety fence with warm lantern-lit brass posts and riveted crossbars, crisp 2D side-scroller asset illustration, isolated on pure solid black (#000000) background, no text, no background wall.
+
+--------------------------------------------------------------------------------
+بخش ۲: دروازه‌ها، کنسول معما، نردبان و مکانیزم‌ها (Gates, Consoles & Props)
+--------------------------------------------------------------------------------
+
+[22] prop_exit_gate_pair.png (Aspect Ratio: 4:3 | Locked & Open side-by-side)
+Prompt:
+2D game architecture sprite pair showing an arched antique clockwork chapter portal gate side-by-side with clear black gap: left gate is locked shut with frosted dark bronze double doors, icy chains, and sealed keyhole; right gate is unlocked wide open revealing a radiant molten amber-gold portal glow and warm sun filigree around the arch, painterly 2D platformer asset style, isolated on pure solid black (#000000) background, no text.
+
+[23] prop_puzzle_console_pair.png (Aspect Ratio: 4:3 | Dormant & Active side-by-side)
+Prompt:
+2D game prop sprite pair showing an upright mechanical brass astrolabe puzzle pedestal console side-by-side: left pedestal is dormant with dark locked bronze dial and cold blue frost crust; right pedestal is activated glowing with emerald-gold light and shining concentric clockwork rings, side-view 2D game asset art, isolated on pure solid black (#000000) background, no text.
+
+[24] prop_dry_gear_and_spring_pad.png (Aspect Ratio: 4:3 | Two props side-by-side)
+Prompt:
+2D game mechanical prop set side-by-side with wide black margin: left object is an old rusted seized clockwork gear clogged with frost and grime; right object is a coiled brass mechanical jump spring launcher pad topped with a glowing warm amber cushion plate, crisp painterly 2D platformer asset art, isolated on pure solid black (#000000) background, no text.
+
+[25] prop_brass_ladder_and_frost_spikes.png (Aspect Ratio: 4:3 | Two assets side-by-side)
+Prompt:
+2D game platformer asset pair with generous black spacing: left object is a clean vertical antique brass clockwork wall ladder segment with bolted cylindrical rungs (repeatable vertically); right object is a sharp horizontal strip of jagged translucent cyan crystal floor ice spikes mounted on a dark steel base, crisp 2D side-scroller sprite art, isolated on pure solid black (#000000) background, no text.
+
+[26] hazard_pendulum_saw_and_frost_bolt.png (Aspect Ratio: 4:3 | Two hazards side-by-side)
+Prompt:
+2D game hazard sprite pair with generous black spacing: left object is a menacing spinning serrated copper-and-steel clockwork pendulum sawblade with razor teeth, bronze chain link, and glowing ember center hub; right object is a streaking glowing icy blue crystalline frost bolt projectile with shimmering ice shards, crisp 2D game asset illustration, isolated on pure solid black (#000000) background, no text.
+
+[27] item_truth_seal_medallion.png (Aspect Ratio: 1:1 | Relic Icon)
+Prompt:
+2D game collectible relic icon of a mystical ancient violet-gold circular Truth Seal medallion etched with celestial astrolabe stars and a luminous lavender core gem, soft arcane rim glow, crisp 2D RPG item illustration, isolated on pure solid black (#000000) background, no text.
+
+--------------------------------------------------------------------------------
+بخش ۳: رابط کاربری HTML، دکمه‌های منو، دکمه‌های لمسی موبایل و HUD
+--------------------------------------------------------------------------------
+
+[28] ui_menu_buttons_pair.png (Aspect Ratio: 4:3 | Two wide horizontal button plaques stacked)
+Prompt:
+2D game UI 9-slice button frames stacked vertically with wide black margins and empty dark centers for text placement: top button is an ornate antique golden-brass clockwork rectangular plaque button with corner rivets, carved filigree wings on both left and right ends, and warm amber rim highlight; bottom button is a sleek dark obsidian and muted bronze secondary menu button frame with clean metallic bevel border, crisp steampunk fantasy RPG UI art style, isolated on pure solid black (#000000) background, no text, no letters, completely blank center.
+
+[29] ui_android_touch_controls.png (Aspect Ratio: 4:3 | 2x3 Grid of 6 circular touch icons)
+Prompt:
+2D mobile game on-screen touch controller button set arranged cleanly in a 2-row by 3-column grid with wide black space between icons: six sleek translucent dark bronze circular glass medallion buttons with golden filigree rings — [top-left] golden upward chevron arrow icon; [top-middle] glowing amber jump-up spring wing icon; [top-right] glowing ornate gear-and-hand interact icon; [bottom-left] golden left/right/down chevron medallion base; [bottom-middle] antique brass pause symbol (two vertical bars) inside round medallion; [bottom-right] antique brass speaker sound icon inside round medallion, crisp steampunk mobile UI art, isolated on pure solid black (#000000) background, no text, no letters.
+
+[30] ui_hud_gauges_and_icons.png (Aspect Ratio: 4:3 | HUD elements cleanly separated)
+Prompt:
+2D game HUD UI sprite pack arranged cleanly on pure solid black (#000000) background with generous black gaps: [top] a long horizontal antique brass and glass energy barometer tube frame with golden corner caps and empty transparent center; [bottom-left] a glowing mechanical brass heart-gear icon emitting warm pulse light; [bottom-center] a bright ornate golden wind-up key life icon; [bottom-right] a dim tarnished frosted bronze wind-up key icon (inactive state), crisp steampunk game UI illustration, no text, no numbers.
+
+--------------------------------------------------------------------------------
+بخش ۴: گرافیک قطعات داخل پنجرهٔ معماها (Puzzle Modal Graphics)
+--------------------------------------------------------------------------------
+
+[31] puzzle_gears_and_valves_pack.png (Aspect Ratio: 1:1 | Clean 2x2 grid of 4 pieces)
+Prompt:
+2D game UI puzzle pieces arranged cleanly in a 2x2 grid with wide black margins: top-left a bright polished golden brass 10-tooth clockwork gear with pointer notch; top-right a dark tarnished bronze 8-tooth gear; bottom-left a glowing cyan frosted crystal ice tile with glowing star crack; bottom-right a round antique copper furnace valve wheel glowing warm ember-orange, top-down crisp hand-painted game sprite style, isolated on pure solid black (#000000) background, no text.
+
+[32] puzzle_pipes_and_optics_pack.png (Aspect Ratio: 1:1 | Clean 2x2 grid of 4 pieces)
+Prompt:
+2D game UI puzzle pieces arranged cleanly in a 2x2 grid with wide black margins: top-left a straight antique copper steam pipe segment with brass bolted flanges; top-right a 90-degree curved copper elbow pipe; bottom-left a diamond-cut glowing celestial star prism crystal target; bottom-right a framed silver antique diagonal light-reflecting mirror tile, top-down 2D game asset art, isolated on pure solid black (#000000) background, no text.
+
+[33] puzzle_scale_and_weights_pack.png (Aspect Ratio: 4:3 | Balance scale parts separated)
+Prompt:
+2D game UI puzzle props arranged cleanly on pure solid black (#000000) background with generous spacing: left side shows an antique icy-iron and brass balance scale center pillar and horizontal crossbar with hanging chains and empty metal weighing pans; right side shows three crisp cylindrical calibrated brass counterweight blocks (small, medium, large), hand-painted steampunk puzzle asset style, no text, no numbers.
+
+[34] puzzle_echo_and_breath_orbs.png (Aspect Ratio: 4:3 | Rune tiles & crystal vials)
+Prompt:
+2D game UI puzzle sprites arranged cleanly in two rows on pure solid black (#000000) background: top row shows four ornate glowing rune medallion buttons (crimson ruby diamond, frost sapphire orb, amber gold sun-triangle, violet crystal star); bottom row shows two ornate glass clockwork breath vials — one empty frosted glass and one filled with radiant violet energy mist, crisp RPG puzzle UI style, no text.
+
+[35] puzzle_pulse_dial_and_mirror_tiles.png (Aspect Ratio: 4:3 | Chronograph arc & sun tiles)
+Prompt:
+2D game UI puzzle sprites arranged cleanly side-by-side on pure solid black (#000000) background: left side shows an antique semicircular astronomical brass chronograph gauge arc with dark plum track, glowing golden sweet-spot sector, and ornate golden clock needle pointer; right side shows two square clockwork sun tiles (one dark recessed carved stone slot, one illuminated molten gold sun mosaic tile), hand-painted 2D puzzle art, no text, no numbers.
+================================================================================

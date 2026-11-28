@@ -1,0 +1,6 @@
+{
+  "name": "آخرین کوک — The Last Wind",
+  "description": "یک بازی معمایی-سکویی اتمسفریک دربارهٔ عروسکی کوکی در شهری یخ‌زده که باید خورشیدِ چرخ‌دنده‌ای را دوباره به حرکت درآورد.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

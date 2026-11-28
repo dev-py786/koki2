@@ -1,0 +1,7 @@
+### Error
+Event
+### Page
+- Page URL: http://127.0.0.1:22933/.extract_p2.html
+- Console: 1 errors, 0 warnings
+### Events
+- New console entries: .playwright-cli/console-2026-11-28T16-30-59-983Z.log#L1
