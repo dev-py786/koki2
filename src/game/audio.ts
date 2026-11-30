@@ -7,7 +7,9 @@ let lastStepAt = 0;
 function ensureCtx(): AudioContext | null {
   if (muted || typeof window === "undefined") return null;
   if (!ctx) {
-    const AudioCtor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AudioCtor =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtor) return null;
     ctx = new AudioCtor();
   }
@@ -37,47 +39,66 @@ export function setMuted(v: boolean): void {
   }
 }
 
-function tone(
+/** Warm lowpass-filtered tone (avoids harsh chiptune/8-bit edges) */
+function warmTone(
   freq: number,
   dur: number,
   type: OscillatorType = "sine",
   vol = 0.08,
   slideTo?: number,
   delay = 0,
+  cutoff = 1800,
 ): void {
   const c = ensureCtx();
   if (!c) return;
   const now = c.currentTime + delay;
   const osc = c.createOscillator();
+  const filter = c.createBiquadFilter();
   const gain = c.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, now);
   if (slideTo) {
-    osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), now + dur);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(28, slideTo), now + dur);
   }
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(cutoff, now);
+  filter.Q.value = 0.8;
+
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+  gain.gain.linearRampToValueAtTime(vol, now + 0.014);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-  osc.connect(gain);
+
+  osc.connect(filter);
+  filter.connect(gain);
   gain.connect(c.destination);
   osc.start(now);
-  osc.stop(now + dur + 0.02);
+  osc.stop(now + dur + 0.03);
 }
 
-function noise(dur: number, vol = 0.05, filterFreq = 900, delay = 0): void {
+/** Resonant metallic chime (brass/clockwork bell overtone) */
+function brassBell(freq: number, dur: number, vol = 0.065, delay = 0): void {
+  warmTone(freq, dur, "sine", vol, undefined, delay, 2400);
+  warmTone(freq * 2.0, dur * 0.65, "triangle", vol * 0.28, undefined, delay, 2000);
+  warmTone(freq * 2.98, dur * 0.32, "sine", vol * 0.14, undefined, delay, 2200);
+}
+
+/** Mechanical filtered noise puff/thud */
+function softNoise(dur: number, vol = 0.05, filterFreq = 800, q = 1.1, delay = 0): void {
   const c = ensureCtx();
   if (!c) return;
   const len = Math.max(1, Math.floor(c.sampleRate * dur));
   const buf = c.createBuffer(1, len, c.sampleRate);
   const data = buf.getChannelData(0);
   for (let i = 0; i < len; i++) {
-    data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const env = Math.pow(1 - i / len, 1.4);
+    data[i] = (Math.random() * 2 - 1) * env;
   }
   const src = c.createBufferSource();
   src.buffer = buf;
   const filter = c.createBiquadFilter();
   filter.type = "bandpass";
   filter.frequency.value = filterFreq;
+  filter.Q.value = q;
   const gain = c.createGain();
   const now = c.currentTime + delay;
   gain.gain.setValueAtTime(vol, now);
@@ -88,96 +109,130 @@ function noise(dur: number, vol = 0.05, filterFreq = 900, delay = 0): void {
   src.start(now);
 }
 
-function jitter(base: number, pct = 0.08): number {
+function jitter(base: number, pct = 0.06): number {
   return base * (1 + (Math.random() * 2 - 1) * pct);
 }
 
-const ECHO_NOTES = [329.63, 392.0, 493.88, 659.25];
+const ECHO_NOTES = [293.66, 369.99, 440.0, 587.33]; // D4 F#4 A4 D5 warm harp notes
 
 export const sfx = {
   jump(): void {
-    tone(jitter(260), 0.14, "triangle", 0.09, 520);
-    tone(jitter(540), 0.08, "sine", 0.04, 720, 0.02);
+    // Tactile coil spring release + soft air whoosh
+    warmTone(jitter(195), 0.14, "sine", 0.08, 360, 0, 1200);
+    softNoise(0.09, 0.03, 950, 0.9, 0.01);
   },
   spring(): void {
-    tone(220, 0.22, "triangle", 0.1, 760);
-    noise(0.16, 0.04, 1500);
+    warmTone(175, 0.24, "sine", 0.095, 560, 0, 1600);
+    warmTone(350, 0.18, "triangle", 0.04, 720, 0.02, 1400);
+    softNoise(0.14, 0.035, 1300, 0.8);
   },
   land(): void {
-    tone(jitter(120), 0.09, "sine", 0.07, 65);
-    noise(0.06, 0.03, 500);
+    warmTone(jitter(105), 0.09, "sine", 0.075, 52, 0, 520);
+    softNoise(0.055, 0.035, 420, 1.0);
+  },
+  stomp(): void {
+    // Crunchy mechanical spring bounce on drone top
+    warmTone(jitter(165), 0.14, "triangle", 0.1, 70, 0, 750);
+    softNoise(0.1, 0.06, 950, 1.4, 0);
+    brassBell(520, 0.16, 0.055, 0.02);
   },
   step(): void {
     const now = performance.now();
     if (now - lastStepAt < 185) return;
     lastStepAt = now;
-    tone(jitter(180), 0.045, "triangle", 0.025, 110);
+    softNoise(0.035, 0.022, jitter(540), 1.6);
+    warmTone(jitter(140), 0.04, "sine", 0.025, 85, 0, 600);
   },
   oil(): void {
-    tone(jitter(587), 0.11, "sine", 0.08, 880);
-    tone(jitter(880), 0.14, "triangle", 0.05, 1174, 0.05);
+    warmTone(jitter(493.88), 0.12, "sine", 0.075, 740, 0, 1800);
+    brassBell(739.99, 0.18, 0.045, 0.045);
   },
   save(): void {
-    [392, 493.88, 587.33, 783.99].forEach((f, i) => {
-      tone(f, 0.28, "triangle", 0.06, undefined, i * 0.06);
+    [329.63, 440, 554.37, 659.25].forEach((f, i) => {
+      brassBell(f, 0.34, 0.05, i * 0.065);
     });
   },
   gear(): void {
-    tone(jitter(240), 0.09, "sawtooth", 0.045, 180);
-    tone(jitter(480), 0.06, "square", 0.025, 420, 0.02);
+    // Authentic mechanical ratchet click + deep brass latch
+    softNoise(0.045, 0.05, jitter(1450), 2.8);
+    warmTone(jitter(155), 0.08, "triangle", 0.055, 110, 0, 720);
+    warmTone(jitter(420), 0.045, "sine", 0.035, 310, 0.012, 1200);
   },
   tick(): void {
-    tone(jitter(720), 0.05, "sine", 0.05, 580);
+    // Short wooden/brass escapement tick
+    softNoise(0.028, 0.04, jitter(1950), 3.0);
+    warmTone(jitter(540), 0.04, "sine", 0.045, 420, 0, 1500);
   },
   steam(): void {
-    noise(0.26, 0.065, 1600);
-    tone(150, 0.15, "sine", 0.03, 90);
+    softNoise(0.24, 0.065, 1550, 0.8);
+    warmTone(135, 0.14, "sine", 0.03, 75, 0, 600);
   },
   clank(): void {
-    tone(jitter(310), 0.12, "square", 0.045, 190);
-    tone(jitter(620), 0.08, "triangle", 0.03, 400, 0.015);
+    // Tactile brass weight settling into scale pan
+    warmTone(jitter(240), 0.1, "triangle", 0.06, 155, 0, 950);
+    softNoise(0.055, 0.04, 1100, 2.2, 0.01);
   },
   click(): void {
-    tone(jitter(640), 0.045, "triangle", 0.05, 480);
+    // Crisp mechanical brass detent (pipe rotation / vial select)
+    softNoise(0.026, 0.038, jitter(1650), 2.5);
+    warmTone(jitter(460), 0.045, "sine", 0.04, 340, 0, 1400);
   },
   note(idx: number): void {
     const f = ECHO_NOTES[idx % ECHO_NOTES.length];
-    tone(f, 0.32, "sine", 0.09);
-    tone(f * 2, 0.24, "triangle", 0.03);
+    brassBell(f, 0.38, 0.075);
   },
   beat(): void {
-    tone(140, 0.12, "sine", 0.12, 95);
-    tone(280, 0.16, "triangle", 0.06, 420, 0.03);
+    warmTone(130, 0.12, "sine", 0.11, 82, 0, 600);
+    brassBell(523.25, 0.2, 0.055, 0.015);
   },
   solve(): void {
-    [440, 554.37, 659.25, 880].forEach((f, i) => {
-      tone(f, 0.36, "triangle", 0.075, undefined, i * 0.075);
-    });
+    // Short refined clockwork lock-open chime (not retro arcade fanfare)
+    softNoise(0.05, 0.045, 1300, 1.8, 0);
+    brassBell(440, 0.22, 0.065, 0.02);
+    brassBell(659.25, 0.34, 0.07, 0.11);
   },
   memory(): void {
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-      tone(f, 0.55, "sine", 0.07, undefined, i * 0.09);
+    [440, 554.37, 659.25, 880].forEach((f, i) => {
+      brassBell(f, 0.58, 0.06, i * 0.095);
     });
   },
   hurt(): void {
-    tone(190, 0.24, "sawtooth", 0.1, 65);
-    noise(0.18, 0.07, 450);
+    warmTone(145, 0.22, "triangle", 0.09, 55, 0, 520);
+    softNoise(0.16, 0.065, 420, 0.9);
   },
   fail(): void {
-    tone(260, 0.22, "sawtooth", 0.07, 170);
-    tone(180, 0.34, "sawtooth", 0.07, 95, 0.16);
+    warmTone(220, 0.18, "triangle", 0.065, 155, 0, 650);
+    warmTone(155, 0.28, "sine", 0.065, 92, 0.13, 500);
   },
   telegraph(): void {
-    tone(420, 0.18, "sine", 0.035, 660);
+    warmTone(380, 0.16, "sine", 0.03, 540, 0, 1100);
   },
   chapterClear(): void {
-    [392, 493.88, 587.33, 783.99, 987.77].forEach((f, i) => {
-      tone(f, 0.45, "triangle", 0.08, undefined, i * 0.085);
+    [329.63, 440, 554.37, 659.25, 880].forEach((f, i) => {
+      brassBell(f, 0.45, 0.068, i * 0.09);
     });
   },
   sunrise(): void {
-    [261.63, 329.63, 392, 523.25, 659.25, 783.99].forEach((f, i) => {
-      tone(f, 1.4, "sine", 0.065, undefined, i * 0.16);
+    // Emotional bittersweet clockwork dawn progression (~14 seconds)
+    const progression: Array<{ t: number; notes: number[]; dur: number; vol: number }> = [
+      // Phase 1: Key turns, quiet dusk chord (Am9 -> Fmaj7)
+      { t: 0.0, notes: [220, 329.63, 493.88], dur: 2.2, vol: 0.05 },
+      { t: 1.9, notes: [174.61, 261.63, 440, 523.25], dur: 2.4, vol: 0.055 },
+      // Phase 2: Sun ignites, rising warm strings/bells (C -> G/B)
+      { t: 4.1, notes: [261.63, 392.0, 523.25, 659.25], dur: 2.5, vol: 0.062 },
+      { t: 6.2, notes: [246.94, 392.0, 587.33, 783.99], dur: 2.6, vol: 0.06 },
+      // Phase 3: City wakes, tender melody climbs then softens (Fmaj7 -> Em7 -> Dm9)
+      { t: 8.5, notes: [174.61, 329.63, 440, 659.25], dur: 2.3, vol: 0.056 },
+      { t: 10.6, notes: [164.81, 293.66, 392.0, 587.33], dur: 2.4, vol: 0.05 },
+      // Phase 4: Hero winds down, peaceful final resting cadence (Aadd9)
+      { t: 12.8, notes: [110, 220, 329.63, 493.88], dur: 3.4, vol: 0.045 },
+    ];
+    progression.forEach((ch) => {
+      ch.notes.forEach((freq, idx) => {
+        brassBell(freq, ch.dur, ch.vol, ch.t + idx * 0.11);
+      });
     });
+    // Gentle final single chime as hero powers down
+    brassBell(659.25, 2.2, 0.032, 13.8);
   },
 };

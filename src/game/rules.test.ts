@@ -6,11 +6,13 @@ import {
   applyGearsMove,
   applyLightsMove,
   canClaimSunKey,
+  checkDroneStomp,
   computeChapterBonus,
   computeSteamPhase,
+  shouldLandOneway,
   stepEnergy,
 } from "./rules";
-import { LEVELS } from "./levels";
+import { LEVELS, TRUTH } from "./levels";
 
 test("aabbOverlap detects intersection and non-overlap cleanly", () => {
   assert.equal(
@@ -21,6 +23,23 @@ test("aabbOverlap detects intersection and non-overlap cleanly", () => {
     aabbOverlap({ x: 0, y: 0, w: 20, h: 20 }, { x: 20, y: 0, w: 20, h: 20 }),
     false,
   );
+});
+
+test("checkDroneStomp disables drone from above without hurting player, hurts from side", () => {
+  const drone = { x: 100, y: 200, w: 34, h: 26 };
+  // Descending from above
+  assert.equal(checkDroneStomp({ x: 104, y: 185, w: 20, h: 36 }, 204, 240, drone), "stomp");
+  // Side collision while grounded/rising
+  assert.equal(checkDroneStomp({ x: 90, y: 204, w: 20, h: 36 }, 240, -100, drone), "hit");
+  // Separated
+  assert.equal(checkDroneStomp({ x: 20, y: 200, w: 20, h: 36 }, 236, 100, drone), "none");
+});
+
+test("shouldLandOneway catches descending hero unless climbing or intentionally dropping", () => {
+  assert.equal(shouldLandOneway(180, 382, 380, false, false), true);
+  assert.equal(shouldLandOneway(180, 382, 380, true, false), false);
+  assert.equal(shouldLandOneway(180, 382, 380, false, true), false);
+  assert.equal(shouldLandOneway(-200, 382, 380, false, false), false);
 });
 
 test("stepEnergy drains when moving, jumps cost burst, barrels recharge rapidly", () => {
@@ -83,18 +102,18 @@ test("canClaimSunKey requires memories 1..4 and chapter bonus rewards speed & li
   assert.ok(computeChapterBonus(60, 3) > computeChapterBonus(180, 1));
 });
 
-test("all 6 chapters load with valid spawns above solid platforms and unique object IDs", () => {
+test("all 6 chapters load with valid spawns above solid platforms, unique object IDs, and updated story", () => {
   assert.equal(LEVELS.length, 6);
+  assert.ok(!TRUTH.includes("ساعت‌ساز خود خورشید را متوقف کرد"));
   LEVELS.forEach((make, idx) => {
     const lvl = make();
-    assert.ok(lvl.width >= 2400, `Chapter ${idx + 1} width too small`);
+    assert.ok(lvl.width >= 2900, `Chapter ${idx + 1} width too small`);
     assert.ok(lvl.platforms.length >= 5, `Chapter ${idx + 1} needs platforms`);
     const ids = new Set<string>();
     for (const o of lvl.objects) {
       assert.ok(!ids.has(o.id), `Duplicate object id ${o.id}`);
       ids.add(o.id);
     }
-    // Spawn must sit cleanly above the first platform without intersecting any platform
     const playerBox = { x: lvl.spawn.x, y: lvl.spawn.y, w: 28, h: 42 };
     for (const pl of lvl.platforms) {
       assert.equal(

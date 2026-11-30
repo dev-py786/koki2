@@ -1,0 +1,60 @@
+================================================================================
+آخرین کوک (THE LAST WIND) — پکیج پرامپت‌های گرافیکی فاز ۳ (ارتقای نهایی)
+================================================================================
+راهنما:
+این فایل شامل پرامپت دقیقِ تصاویر جدید و بازطراحی‌شدهٔ فاز ۳ است:
+- تایل‌های مربعی ۱:۱ کاملاً هم‌تراز برای معمای لوله‌ها (مستقیم، زانو، سه‌راهی، چهارراهی)
+- ربات‌های یخ‌زده و بیدار با پنل خورشیدی (با طراحی کاملاً متفاوت از کاراکتر اصلی)
+- چرخ‌دنده‌های یخ‌زده و روغن‌کاری‌شدهٔ طلایی
+- نشان گرافیکی «گشوده شد!» به‌جای ستارهٔ متنی
+- اسپرایت‌های سینماتیکِ پایانِ بازی (خورشید طلایی، استراحت آرام قهرمان، ربات بیدارِ متنوع)
+
+نکتهٔ مهم: تمام پرامپت‌های زیر عمداً بدون متن و بدون حروف تولید می‌شوند و
+روی پس‌زمینهٔ مشکی خالص (#000000) هستند تا برش و شفاف‌سازی (PNG) بی‌نقص انجام شود.
+================================================================================
+
+[36] puzzle_pipes_modular_pack.png (Aspect Ratio: 1:1 | Exact 2x2 Grid of Square Tiles)
+Output Sprites: puzzle_pipe_straight.png, puzzle_pipe_elbow.png, puzzle_pipe_tee.png, puzzle_pipe_cross.png
+Prompt:
+Top-down 2D puzzle game modular pipe tile set arranged in a strict symmetrical 2x2 grid of four equal square tiles separated by wide pure black gaps (#000000), crisp hand-painted brass and riveted copper steampunk steam pipes with uniform pipe diameter across all four pieces so edges align seamlessly when rotated:
+[top-left square tile] straight horizontal copper steam pipe stretching cleanly from the exact 50% middle of the left edge to the exact 50% middle of the right edge with small brass rim flanges at both ends;
+[top-right square tile] 90-degree curved copper elbow pipe connecting ONLY the exact 50% middle of the top edge to the exact 50% middle of the right edge with brass corner reinforcement;
+[bottom-left square tile] T-junction three-way copper steam pipe connecting the exact 50% middle of the left, right, and bottom edges with a central bolted bronze hub;
+[bottom-right square tile] 4-way cross intersection copper steam pipe connecting the exact 50% middle of all four edges (top, bottom, left, right) with a glowing warm amber pressure dial at the center hub;
+each tile strictly fits an exact 1:1 square footprint with ports dead-center at 50% of tile edges, isolated on pure solid black (#000000) background, flat top-down orthographic game UI art, no text, no labels.
+
+[37] prop_solar_helper_robots_pair.png (Aspect Ratio: 4:3 | Dormant & Awakened Solar Automaton Pair)
+Output Sprites: solar_robot_sleep.png, solar_robot_awake.png
+Prompt:
+2D side-scroller game character prop pair showing two states of a chunky rounded utility solar-powered clockwork helper robot side-by-side with wide pure black spacing (#000000) — completely distinct industrial dome-headed wheeled/bipedal worker robot silhouette with NO scarf and NO back windup key, clearly featuring angled deep navy-blue and gold photovoltaic solar panel wings mounted neatly on its shoulders and back:
+[left robot] frozen dormant icy state coated in pale frost crystals, folded dark solar panels covered in snow, dimmed slate-blue visor eyes, slumped quiet posture;
+[right robot] awakened energized state after warming up, frost melted away, bright gleaming copper and brass chassis, unfolded navy-blue solar wing panels catching warm golden sunlight, cheerfully glowing bright amber-gold eyes and warm chest indicator core;
+crisp painterly 2D indie platformer art style, slight 3/4 side profile facing right, isolated on pure solid black (#000000) background, no text.
+
+[38] prop_gears_frozen_and_oiled.png (Aspect Ratio: 4:3 | Seized Frost Gear & Gleaming Oiled Gear)
+Output Sprites: dry_gear.png, oiled_gear.png
+Prompt:
+2D game mechanical prop pair placed cleanly side-by-side with generous pure black spacing (#000000):
+[left prop] an old frozen seized iron-and-bronze clockwork gear heavily crusted with jagged blue ice, frost rime, and dark rust grime locking its teeth;
+[right prop] the exact same ornate 12-tooth clockwork gear freshly oiled and restored, gleaming polished molten golden brass metal with glistening warm amber oil sheen and subtle golden rim sparks, ready to spin smoothly;
+crisp hand-painted 2D side-scroller prop illustration, front-facing flat view, isolated on pure solid black (#000000) background, no text.
+
+[39] ui_puzzle_solved_emblem.png (Aspect Ratio: 1:1 | Puzzle Solved Crest Icon)
+Output Sprite: solved_emblem.png
+Prompt:
+Ornate 2D game UI emblem icon centered cleanly on pure solid black (#000000) background: a luminous golden brass astrolabe sun star crest framed by delicate miniature clockwork laurel wings and a glowing warm amber core gem, crisp hand-painted fantasy steampunk RPG UI badge style, radiant clean silhouette, isolated on pure black (#000000), no text, no letters.
+
+[40] ending_finale_sprites_pack.png (Aspect Ratio: 4:3 | 3 Cleanly Separated Finale Sprites)
+Output Sprites: ending_sun_orb.png, hero_rest.png, ending_robot_alt.png
+Prompt:
+2D indie game sprite sheet containing three clearly separated hand-painted assets arranged cleanly with wide pure solid black (#000000) margins between them:
+[top-left] a majestic radiant golden clockwork Sun Orb mechanism made of interlocking concentric brass sun-rings, glowing solar rays, and a blazing warm amber core crystal;
+[top-right] a touching small rusted-brass clockwork puppet hero (wearing a tattered red scarf and back wind-up key) sitting peacefully slumped and resting comfortably with knees tucked and head gently bowed, eyes softly dimmed and glowing tiny warm amber ember spark in quiet peaceful rest;
+[bottom-center] a tall lantern-armed cylindrical steampunk town automaton helper wearing a copper dome hat and backpack solar fin, walking joyfully forward with warm golden eye-lamps lit up;
+crisp painterly 2D game asset art style, isolated on pure solid black (#000000) background, no ground floor, no text.
+
+[41] bg_ending_sunrise_thawed.png (Aspect Ratio: 16:9 | Optional Panoramic Warm Dawn City Layer)
+Output Backdrop: bg_dawn.png
+Prompt:
+Sweeping horizontal panoramic 2D indie game background painting of a magical clockwork steampunk mountain city thawing at sunrise: towering ornate brass cathedral spires, giant turning clockwork gears catching warm golden morning sunbeams, melting icicles dripping in bright amber light, soft rosy-gold and warm apricot clouds breaking through clearing violet night mist, warm lit golden windows across the city, crisp atmospheric painterly side-scroller vista, no characters, no foreground UI, no text.
+================================================================================

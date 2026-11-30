@@ -12,6 +12,7 @@ export interface GameAssets {
   ready: boolean;
   titleBackdrop: HTMLImageElement;
   endingSunrise: HTMLImageElement;
+  endingThawedCity: HTMLImageElement;
   chBg: HTMLImageElement[];
   hero: HeroFrames;
   citizenSleep: HTMLImageElement;
@@ -44,6 +45,13 @@ export interface GameAssets {
   pendulumSaw: HTMLImageElement;
   frostBolt: HTMLImageElement;
   truthSeal: HTMLImageElement;
+  // Phase 3 assets (solar robots, oiled gear, ending scene sprites)
+  oiledGear: HTMLImageElement;
+  solarRobotSleep: HTMLImageElement;
+  solarRobotAwake: HTMLImageElement;
+  heroRest: HTMLImageElement;
+  endingSunOrb: HTMLImageElement;
+  endingRobotAlt: HTMLImageElement;
 }
 
 function loadImg(src: string, onLoad?: () => void): HTMLImageElement {
@@ -76,6 +84,7 @@ export function createGameAssets(onAnyLoaded?: () => void): GameAssets {
     ready: false,
     titleBackdrop: track("/assets/aistudio/_1___0acdeccf.png"),
     endingSunrise: track("/assets/aistudio/_2__4c3c779c.png"),
+    endingThawedCity: track("/assets/aistudio/_41__0af97c82.png"),
     chBg: [
       track("/assets/aistudio/_3___6a6052e0.png"),
       track("/assets/aistudio/_4__ca255a92.png"),
@@ -140,6 +149,12 @@ export function createGameAssets(onAnyLoaded?: () => void): GameAssets {
     pendulumSaw: track("/sprites/pendulum_saw.png"),
     frostBolt: track("/sprites/frost_bolt.png"),
     truthSeal: track("/sprites/truth_seal.png"),
+    oiledGear: track("/sprites/oiled_gear.png"),
+    solarRobotSleep: track("/sprites/solar_robot_sleep.png"),
+    solarRobotAwake: track("/sprites/solar_robot_awake.png"),
+    heroRest: track("/sprites/hero_rest.png"),
+    endingSunOrb: track("/sprites/ending_sun_orb.png"),
+    endingRobotAlt: track("/sprites/ending_robot_alt.png"),
   };
 
   Promise.all(pending).then(() => {

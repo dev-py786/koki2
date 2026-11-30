@@ -10,8 +10,10 @@ import {
 import {
   PHYSICS,
   aabbOverlap,
+  checkDroneStomp,
   computeChapterBonus,
   computeSteamPhase,
+  shouldLandOneway,
   stepEnergy,
   type Rect,
 } from "./rules";
@@ -68,6 +70,9 @@ interface DroneRuntime {
   dir: 1 | -1;
   fireTimer: number;
   telegraphing: number;
+  dead: boolean;
+  vy: number;
+  rot: number;
 }
 
 interface IcicleRuntime {
@@ -160,7 +165,8 @@ export class Game {
 
   private keysHeld = new Set<string>();
   private justPressed = new Set<string>();
-  private prevTouch = { jump: false, interact: false };
+  private prevTouch = { up: false, jump: false, interact: false };
+  private dropTimer = 0;
 
   private particles: Particle[] = [];
   private particleCursor = 0;
@@ -281,7 +287,7 @@ export class Game {
     this.needsRender = true;
   };
 
-  private clearInputs = (): void => {
+  public clearInputs = (): void => {
     this.keysHeld.clear();
     this.justPressed.clear();
     this.touch.left = false;
@@ -290,6 +296,9 @@ export class Game {
     this.touch.down = false;
     this.touch.jump = false;
     this.touch.interact = false;
+    this.prevTouch.up = false;
+    this.prevTouch.jump = false;
+    this.prevTouch.interact = false;
   };
 
   private onVisChange = (): void => {
@@ -407,6 +416,9 @@ export class Game {
           dir: 1,
           fireTimer: h.fireInterval * 0.8,
           telegraphing: 0,
+          dead: false,
+          vy: 0,
+          rot: 0,
         });
       } else if (h.kind === "icicle") {
         this.iciclesRt.set(i, { state: "idle", y: h.y, vy: 0, timer: 0 });
@@ -502,24 +514,36 @@ export class Game {
   private updatePlay(dt: number): void {
     const p = this.player;
     const lvl = this.level;
+    const onLadderNow = this.onLadderCheck();
 
-    // Poll edge triggers from touch too
+    // Poll edge triggers from touch (touch.up jumps normally, or climbs when on ladder)
+    const touchUpEdge = this.touch.up && !this.prevTouch.up;
     const touchJumpEdge = this.touch.jump && !this.prevTouch.jump;
     const touchInteractEdge = this.touch.interact && !this.prevTouch.interact;
+    this.prevTouch.up = this.touch.up;
     this.prevTouch.jump = this.touch.jump;
     this.prevTouch.interact = this.touch.interact;
 
     const moveLeft = this.keysHeld.has("ArrowLeft") || this.keysHeld.has("KeyA") || this.touch.left;
     const moveRight = this.keysHeld.has("ArrowRight") || this.keysHeld.has("KeyD") || this.touch.right;
-    const moveUp = this.keysHeld.has("ArrowUp") || this.keysHeld.has("KeyW") || this.touch.up;
+    const moveUp = this.keysHeld.has("ArrowUp") || this.keysHeld.has("KeyW") || (this.touch.up && onLadderNow);
     const moveDown = this.keysHeld.has("ArrowDown") || this.keysHeld.has("KeyS") || this.touch.down;
-    const jumpHeld = this.keysHeld.has("Space") || this.keysHeld.has("KeyZ") || this.keysHeld.has("ArrowUp") || this.keysHeld.has("KeyW") || this.touch.jump;
+    const downEdge = this.justPressed.has("ArrowDown") || this.justPressed.has("KeyS");
+
+    const jumpHeld =
+      this.keysHeld.has("Space") ||
+      this.keysHeld.has("KeyZ") ||
+      this.keysHeld.has("ArrowUp") ||
+      this.keysHeld.has("KeyW") ||
+      this.touch.jump ||
+      (this.touch.up && !p.climbing && !onLadderNow);
 
     const jumpJust =
       this.justPressed.has("Space") ||
       this.justPressed.has("KeyZ") ||
-      (this.justPressed.has("ArrowUp") && !this.onLadderCheck()) ||
-      (this.justPressed.has("KeyW") && !this.onLadderCheck()) ||
+      (this.justPressed.has("ArrowUp") && !onLadderNow) ||
+      (this.justPressed.has("KeyW") && !onLadderNow) ||
+      (touchUpEdge && !onLadderNow) ||
       touchJumpEdge;
 
     const interactJust =
@@ -548,11 +572,16 @@ export class Game {
         p.y < l.y + l.h + 10,
     );
 
-    if (ladder && (moveUp || moveDown)) {
+    if (ladder && (moveUp || (moveDown && p.y + p.h < ladder.y + ladder.h - 2))) {
       p.climbing = true;
       p.vx *= 0.7;
     } else if (!ladder) {
       p.climbing = false;
+    }
+
+    if (this.dropTimer > 0) this.dropTimer = Math.max(0, this.dropTimer - dt);
+    if (downEdge && p.onGround && !ladder) {
+      this.dropTimer = 0.22;
     }
 
     // 3. Horizontal movement
@@ -622,10 +651,18 @@ export class Game {
     p.y += p.vy * dt;
     p.onGround = false;
 
+    // Catch cleanly at the bottom of a ladder instead of falling through platforms
+    if (p.climbing && ladder && moveDown && p.y + p.h >= ladder.y + ladder.h) {
+      p.y = ladder.y + ladder.h - p.h;
+      p.vy = 0;
+      p.climbing = false;
+      p.onGround = true;
+    }
+
     for (const plat of solidPlatforms) {
       if (!aabbOverlap(p, plat)) continue;
       if (plat.oneway) {
-        if (p.vy >= 0 && prevBottom <= plat.y + 10 && !moveDown) {
+        if (shouldLandOneway(p.vy, prevBottom, plat.y, p.climbing, this.dropTimer > 0)) {
           p.y = plat.y - p.h;
           if (!wasOnGround && p.vy > 180) this.onLand();
           p.vy = 0;
@@ -637,7 +674,8 @@ export class Game {
           if (!wasOnGround && p.vy > 180) this.onLand();
           p.vy = 0;
           p.onGround = true;
-        } else if (p.vy < 0) {
+          p.climbing = false;
+        } else if (p.vy < 0 && !p.climbing) {
           p.y = plat.y + plat.h;
           p.vy = 0;
         }
@@ -715,8 +753,8 @@ export class Game {
       return;
     }
 
-    // 11. Hazards & projectiles
-    this.updateHazards(dt);
+    // 11. Hazards & projectiles (pass prevBottom for fair stomp checks)
+    this.updateHazards(dt, prevBottom);
 
     // 12. Interactive objects & pickups
     const prompt = this.updateObjects(interactJust);
@@ -731,9 +769,9 @@ export class Game {
 
     this.updateAmbientParticles(dt);
 
-    // 14. Sync HUD efficiently
+    // 14. Sync HUD efficiently (pushHud deduplicates via lastHudKey, so prompt transitions fire immediately)
     this.hudSyncTimer += dt;
-    if (this.hudSyncTimer >= 0.08 || prompt !== null) {
+    if (this.hudSyncTimer >= 0.08 || this.lastHudKey.split("|")[6] !== (prompt ?? "")) {
       this.hudSyncTimer = 0;
       this.pushHud(false, prompt);
     }
@@ -767,7 +805,7 @@ export class Game {
     return (ax - bx) ** 2 + (ay - by) ** 2;
   }
 
-  private updateHazards(dt: number): void {
+  private updateHazards(dt: number, prevBottom: number): void {
     const p = this.player;
     const hitBox: Rect = { x: p.x + 4, y: p.y + 4, w: p.w - 8, h: p.h - 6 };
 
@@ -804,10 +842,15 @@ export class Game {
       } else if (h.kind === "drone") {
         const rt = this.dronesRt.get(idx);
         if (!rt) return;
+        if (rt.dead) {
+          rt.vy += 980 * dt;
+          rt.y += rt.vy * dt;
+          rt.rot += 5.5 * dt;
+          return;
+        }
         if (rt.telegraphing > 0) {
           rt.telegraphing -= dt;
           if (rt.telegraphing <= 0) {
-            // Fire aimed frost bolt
             const dx = p.x + p.w / 2 - rt.x;
             const dy = p.y + p.h / 2 - rt.y;
             const len = Math.max(1, Math.hypot(dx, dy));
@@ -830,7 +873,25 @@ export class Game {
             sfx.telegraph();
           }
         }
-        if (aabbOverlap(hitBox, { x: rt.x - 16, y: rt.y - 12, w: 32, h: 24 })) {
+        const droneRect: Rect = { x: rt.x - 18, y: rt.y - 13, w: 36, h: 26 };
+        const stompResult = checkDroneStomp(hitBox, prevBottom, p.vy, droneRect);
+        if (stompResult === "stomp") {
+          rt.dead = true;
+          rt.vy = -85;
+          rt.rot = 0;
+          p.vy = PHYSICS.JUMP_VEL * 0.9;
+          p.onGround = false;
+          p.coyote = 0.08;
+          p.jumpTimer = 0.1;
+          p.sx = 0.84;
+          p.sy = 1.2;
+          this.run.score += 150;
+          this.hitstop = 0.04;
+          this.trauma = Math.min(1, this.trauma + 0.2);
+          sfx.stomp();
+          this.spawnBurst(rt.x, rt.y, "#ffb347", 14, 175);
+          this.pushHud(true);
+        } else if (stompResult === "hit") {
           this.hurtPlayer(false);
         }
       } else if (h.kind === "icicle") {
@@ -1007,6 +1068,24 @@ export class Game {
             this.cb.toast("به یک قطره روغن نیاز داری!");
           }
         }
+      } else if (o.kind === "citizen" && !o.activated && (!o.requiresPuzzle || !this.solvedIds.has(o.requiresPuzzle))) {
+        prompt = "روغن‌کاریِ رباتِ یخ‌زده";
+        if (interactJust) {
+          if (this.run.oil > 0) {
+            this.run.oil -= 1;
+            o.activated = true;
+            this.run.score += 175;
+            this.hitstop = 0.04;
+            sfx.gear();
+            this.spawnBurst(o.x + o.w / 2, o.y + o.h / 2, "#ffd27a", 20, 170);
+            this.cb.toast("رباتِ خورشیدی گرم شد و بیدار گشت!");
+            this.saveNow();
+            this.pushHud(true);
+          } else {
+            sfx.fail();
+            this.cb.toast("برای بیدار کردنِ این ربات به ۱ قطره روغن نیاز داری!");
+          }
+        }
       } else if (o.kind === "seal" && !o.solved) {
         prompt = "خواندنِ مُهرِ حقیقت";
         if (interactJust) {
@@ -1043,6 +1122,11 @@ export class Game {
           }
           o.collected = true;
           this.run.score += 1000;
+          this.player.x = 2845;
+          this.player.y = 390 - this.player.h;
+          this.player.vx = 0;
+          this.player.vy = 0;
+          this.player.facing = 1;
           this.mode = "ending";
           this.endingT = 0;
           sfx.sunrise();
@@ -1254,8 +1338,12 @@ export class Game {
     // 8. Hazards & Frost Bolts
     this.renderHazards(ctx);
 
-    // 9. Player
-    this.drawPlayer(ctx);
+    // 9. Player & Ending Visual Storytelling (100% Image-based)
+    if (this.mode === "ending") {
+      this.drawEndingFinale(ctx);
+    } else {
+      this.drawPlayer(ctx);
+    }
 
     // 10. Particles
     for (const pt of this.particles) {
@@ -1349,6 +1437,14 @@ export class Game {
       ctx.restore();
     }
 
+    const thawMix = Math.max(0, Math.min(1, (dawnMix - 0.35) / 0.65));
+    if (thawMix > 0 && isImgOk(this.assets.endingThawedCity)) {
+      ctx.save();
+      ctx.globalAlpha = thawMix * 0.92;
+      this.drawCoverImage(ctx, this.assets.endingThawedCity, w, h, 0, 1.02);
+      ctx.restore();
+    }
+
     // Subtle atmospheric contrast scrim so playable platforms, traps & protagonist pop cleanly
     const scrim = ctx.createLinearGradient(0, 0, 0, h);
     if (dawnMix > 0.3) {
@@ -1362,16 +1458,23 @@ export class Game {
     ctx.fillStyle = scrim;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle animated astrolabe gear silhouette turning in deep background
-    const sunY = this.mode === "ending" ? h * (0.48 - Math.min(1, this.endingT / 10) * 0.24) : h * 0.24;
-    const sunX = w * 0.8 - this.cam.x * 0.03;
-    const sunSpin = this.mode === "ending" ? t * 0.55 : this.solvedIds.has(this.level.mainPuzzleId as string) ? t * 0.14 : 0;
+    // Sun orb in deep background (image sprite only)
+    const sunY = this.mode === "ending" ? h * (0.46 - Math.min(1, this.endingT / 9) * 0.22) : h * 0.24;
+    const sunX = w * 0.78 - this.cam.x * 0.03;
+    const sunSpin = this.mode === "ending" ? t * 0.45 : this.solvedIds.has(this.level.mainPuzzleId as string) ? t * 0.14 : 0;
+    const sunSprite = isImgOk(this.assets.endingSunOrb)
+      ? this.assets.endingSunOrb
+      : this.assets.sunKey;
 
     ctx.save();
     ctx.translate(sunX, sunY);
-    this.drawGlow(ctx, this.glowAmber, 0, 0, this.mode === "ending" ? 240 : 120, this.mode === "ending" ? 0.95 : 0.24);
-    ctx.rotate(sunSpin);
-    this.drawGearShape(ctx, 0, 0, 56, 16, 9, "rgba(217,164,65,0.08)", "rgba(255,230,176,0.16)");
+    this.drawGlow(ctx, this.glowAmber, 0, 0, this.mode === "ending" ? 260 : 120, this.mode === "ending" ? 0.96 : 0.24);
+    if (isImgOk(sunSprite)) {
+      ctx.globalAlpha = this.mode === "ending" ? 0.45 + dawnMix * 0.55 : 0.28;
+      ctx.rotate(sunSpin);
+      const sz = this.mode === "ending" ? 132 + dawnMix * 44 : 88;
+      ctx.drawImage(sunSprite, -sz / 2, -sz / 2, sz, sz);
+    }
     ctx.restore();
   }
 
@@ -1697,15 +1800,16 @@ export class Game {
         ctx.restore();
       }
     } else if (o.kind === "dryGear") {
-      if (o.solved) this.drawGlow(ctx, this.glowAmber, cx, cy, 46, 0.65);
-      if (isImgOk(this.assets.dryGear)) {
-        const aspect = this.assets.dryGear.naturalWidth / this.assets.dryGear.naturalHeight;
+      if (o.solved) this.drawGlow(ctx, this.glowAmber, cx, cy, 46, 0.72);
+      const gearImg = o.solved && isImgOk(this.assets.oiledGear) ? this.assets.oiledGear : this.assets.dryGear;
+      if (isImgOk(gearImg)) {
+        const aspect = gearImg.naturalWidth / gearImg.naturalHeight;
         const dh = 52;
         const dw = dh * aspect;
         ctx.save();
         ctx.translate(cx, by - dh / 2 + 2);
-        if (o.solved) ctx.rotate(this.elapsed * 0.5);
-        ctx.drawImage(this.assets.dryGear, -dw / 2, -dh / 2, dw, dh);
+        if (o.solved) ctx.rotate(this.elapsed * 0.75);
+        ctx.drawImage(gearImg, -dw / 2, -dh / 2, dw, dh);
         ctx.restore();
       } else {
         ctx.save();
@@ -1772,9 +1876,11 @@ export class Game {
       }
       ctx.restore();
     } else if (o.kind === "citizen") {
-      const awake = !o.requiresPuzzle || this.solvedIds.has(o.requiresPuzzle);
-      const sprite = awake ? this.assets.citizenAwake : this.assets.citizenSleep;
-      const bounce = awake ? Math.abs(Math.sin(this.elapsed * 4)) * 5 : 0;
+      const awake = !!o.activated || (!!o.requiresPuzzle && this.solvedIds.has(o.requiresPuzzle));
+      const awakeSprite = isImgOk(this.assets.solarRobotAwake) ? this.assets.solarRobotAwake : this.assets.citizenAwake;
+      const sleepSprite = isImgOk(this.assets.solarRobotSleep) ? this.assets.solarRobotSleep : this.assets.citizenSleep;
+      const sprite = awake ? awakeSprite : sleepSprite;
+      const bounce = awake ? Math.abs(Math.sin(this.elapsed * 4 + o.x)) * 5 : 0;
       if (awake) {
         this.drawGlow(ctx, this.glowAmber, cx, by - 30 - bounce, 46, 0.65);
       }
@@ -1906,20 +2012,26 @@ export class Game {
         ctx.restore();
       } else if (h.kind === "drone") {
         const rt = this.dronesRt.get(idx);
-        if (!rt) return;
+        if (!rt || (rt.dead && rt.y > this.level.height + 60)) return;
         ctx.save();
-        ctx.translate(rt.x, rt.y + Math.sin(this.elapsed * 4 + idx) * 4);
-        if (rt.telegraphing > 0) {
-          ctx.strokeStyle = "rgba(255, 106, 74, 0.8)";
-          ctx.lineWidth = 2;
-          ctx.setLineDash([6, 4]);
-          ctx.beginPath();
-          ctx.moveTo(0, 8);
-          ctx.lineTo(this.player.x + 14 - rt.x, this.player.y + 20 - rt.y);
-          ctx.stroke();
-          ctx.setLineDash([]);
+        const hover = rt.dead ? 0 : Math.sin(this.elapsed * 4 + idx) * 4;
+        ctx.translate(rt.x, rt.y + hover);
+        if (rt.dead) {
+          ctx.rotate(rt.rot);
+          ctx.globalAlpha = 0.72;
+        } else {
+          if (rt.telegraphing > 0) {
+            ctx.strokeStyle = "rgba(255, 106, 74, 0.8)";
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(0, 8);
+            ctx.lineTo(this.player.x + 14 - rt.x, this.player.y + 20 - rt.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          this.drawGlow(ctx, this.glowFrost, 0, 0, 44, rt.telegraphing > 0 ? 0.85 : 0.45);
         }
-        this.drawGlow(ctx, this.glowFrost, 0, 0, 44, rt.telegraphing > 0 ? 0.85 : 0.45);
         if (isImgOk(this.assets.drone)) {
           ctx.scale(rt.dir, 1);
           const aspect = this.assets.drone.naturalWidth / this.assets.drone.naturalHeight;
@@ -2032,6 +2144,90 @@ export class Game {
 
     ctx.restore();
     ctx.globalAlpha = 1;
+  }
+
+  private drawEndingFinale(ctx: CanvasRenderingContext2D): void {
+    const p = this.player;
+    const t = this.endingT;
+    const deckY = 390; // Chapter 6 final summit terrace Y
+
+    // 1. Turning sun key glowing warmly in the altar right next to the hero
+    if (isImgOk(this.assets.sunKey)) {
+      const altarX = 2905;
+      const altarY = deckY - 38;
+      this.drawGlow(ctx, this.glowAmber, altarX, altarY, 100 + Math.min(1, t / 5) * 60, 0.95);
+      ctx.save();
+      ctx.translate(altarX, altarY);
+      ctx.rotate(Math.min(Math.PI * 2, t * 0.9));
+      const aspect = this.assets.sunKey.naturalWidth / this.assets.sunKey.naturalHeight;
+      const dh = 76;
+      const dw = dh * aspect;
+      ctx.drawImage(this.assets.sunKey, -dw / 2, -dh / 2, dw, dh);
+      ctx.restore();
+    }
+
+    // 2. Varied awakened robots marching/rejoicing across the sunlit terrace (pure image sprites)
+    const wakeProgress = Math.max(0, Math.min(1, (t - 4.2) / 5.5));
+    if (wakeProgress > 0) {
+      const botSprites = [
+        isImgOk(this.assets.solarRobotAwake) ? this.assets.solarRobotAwake : this.assets.citizenAwake,
+        isImgOk(this.assets.endingRobotAlt) ? this.assets.endingRobotAlt : this.assets.citizenAwake,
+        this.assets.citizenAwake,
+      ];
+      const parade = [
+        { x0: 2350, x1: 2740, sprite: botSprites[0], speed: 1.0, phase: 0.2 },
+        { x0: 2440, x1: 2805, sprite: botSprites[1], speed: 0.85, phase: 1.5 },
+        { x0: 2260, x1: 2630, sprite: botSprites[2], speed: 1.15, phase: 2.4 },
+      ];
+      parade.forEach((b, i) => {
+        if (!isImgOk(b.sprite)) return;
+        const bx = b.x0 + (b.x1 - b.x0) * wakeProgress;
+        const hop = Math.abs(Math.sin(t * 4.5 * b.speed + b.phase)) * 6;
+        const aspect = b.sprite.naturalWidth / b.sprite.naturalHeight;
+        const dh = 64 - i * 3;
+        const dw = dh * aspect;
+        this.drawGlow(ctx, this.glowAmber, bx, deckY - 30, 42, 0.55 * wakeProgress);
+        ctx.drawImage(b.sprite, bx - dw / 2, deckY - dh - hop + 2, dw, dh);
+      });
+    }
+
+    // 3. Hero winding down slowly & resting peacefully once the sun lights up
+    const cx = p.x + p.w / 2;
+    const by = p.y + p.h;
+    const windDown = Math.max(0, Math.min(1, (t - 6.0) / 4.5));
+    const heartAlpha = Math.max(0.08, 0.72 * (1 - windDown * 0.88));
+    this.drawGlow(ctx, this.glowAmber, cx, by - 20, 56, heartAlpha);
+
+    ctx.save();
+    ctx.translate(cx, by);
+    if (windDown < 0.75) {
+      // Standing quietly watching dawn, subtly slowing breath
+      const breath = 1 - windDown * 0.08 + Math.sin(t * (3.5 - windDown * 2.5)) * 0.02;
+      ctx.scale(p.facing, breath);
+      const standFrame = this.assets.hero.idle[Math.floor(t * (3 - windDown * 2)) % this.assets.hero.idle.length];
+      if (isImgOk(standFrame)) {
+        const drawSize = 66;
+        const footOffset = (8 / 176) * drawSize;
+        ctx.drawImage(standFrame, -drawSize / 2, -drawSize + footOffset + 1, drawSize, drawSize);
+      }
+    } else if (isImgOk(this.assets.heroRest)) {
+      const aspect = this.assets.heroRest.naturalWidth / this.assets.heroRest.naturalHeight;
+      const dh = 54;
+      const dw = dh * aspect;
+      ctx.scale(p.facing, 1);
+      ctx.drawImage(this.assets.heroRest, -dw / 2, -dh + 4, dw, dh);
+    } else {
+      // Resting/powered-down fallback pose resting gently on the terrace
+      const restFrame = this.assets.hero.hurt[3] ?? this.assets.hero.idle[0];
+      if (isImgOk(restFrame)) {
+        const drawSize = 64;
+        ctx.translate(-8, -14);
+        ctx.rotate(-1.25);
+        ctx.globalAlpha = 0.92;
+        ctx.drawImage(restFrame, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+      }
+    }
+    ctx.restore();
   }
 
   private lerpHex(a: string, b: string, t: number): string {

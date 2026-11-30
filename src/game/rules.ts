@@ -11,8 +11,8 @@ export const PHYSICS = {
   MOVE_SPEED: 255,
   GROUND_ACCEL: 1900,
   AIR_ACCEL: 1250,
-  JUMP_VEL: -565,
-  SPRING_VEL: -820,
+  JUMP_VEL: -605,
+  SPRING_VEL: -840,
   CLIMB_SPEED: 175,
   COYOTE_TIME: 0.11,
   JUMP_BUFFER: 0.12,
@@ -27,6 +27,30 @@ export function aabbOverlap(a: Rect, b: Rect): boolean {
     a.y < b.y + b.h &&
     a.y + a.h > b.y
   );
+}
+
+export function checkDroneStomp(
+  playerHitBox: Rect,
+  prevBottom: number,
+  vy: number,
+  droneRect: Rect,
+): "none" | "stomp" | "hit" {
+  if (!aabbOverlap(playerHitBox, droneRect)) return "none";
+  if (vy > 0 && prevBottom <= droneRect.y + droneRect.h * 0.65) {
+    return "stomp";
+  }
+  return "hit";
+}
+
+export function shouldLandOneway(
+  vy: number,
+  prevBottom: number,
+  platY: number,
+  climbing: boolean,
+  droppingThrough: boolean,
+): boolean {
+  if (climbing || droppingThrough) return false;
+  return vy >= 0 && prevBottom <= platY + 12;
 }
 
 export interface EnergyStepInput {

@@ -1,0 +1,101 @@
+================================================================================
+آخرین کوک (THE LAST WIND) — پکیج پرامپت‌های ساخت تصاویر و اسپرایت‌ها
+================================================================================
+راهنما:
+هر بخش شامل نام فایل پیشنهادی، نسبت تصویر (Aspect Ratio) و پرامپت انگلیسی آماده برای
+ساخت در ابزارهای تولید تصویر (Midjourney / Flux / Gemini Image / Leonardo) است.
+پس از ساخت و ارسال تصاویر، به‌راحتی می‌توانیم آن‌ها را جایگزین/لایه‌گذاری روی موتور
+فعلی بازی کنیم.
+
+--------------------------------------------------------------------------------
+بخش ۱: تصاویر اصلی منو و پایان (Key Art & Ending)
+--------------------------------------------------------------------------------
+
+[1] title_backdrop.jpg (Aspect Ratio: 16:9 | Suggested: 1920x1080)
+Prompt:
+Atmospheric hand-painted steampunk fantasy key art of a silent frozen clockwork city at midnight, giant frosted brass gears stopped in the sky, snow-covered cobblestone rooftops, a tiny glowing amber workshop window on the lower right, expansive calm dark indigo starry sky occupying the upper-left 40 percent negative space for title placement, warm lantern rim light against cold frost blue mist, painterly storybook illustration style, ultra detailed, no text, no letters, no UI, no logos.
+
+[2] ending_sunrise.jpg (Aspect Ratio: 16:9 | Suggested: 1920x1080)
+Prompt:
+Emotional cinematic wide illustration of a massive golden clockwork Sun spinning back to life above a thawing steampunk city at dawn, warm molten gold and rose sunlight melting blue ice crystals on brass towers, steam rising into a glowing morning sky, small silhouette clockwork citizens looking upward in wonder, painterly atmospheric concept art, no text, no letters, no UI.
+
+--------------------------------------------------------------------------------
+بخش ۲: پس‌زمینه‌های پارالاکس ۶ فصل (16:9 Seamless Backgrounds)
+--------------------------------------------------------------------------------
+
+[3] bg_ch1_workshop.jpg (Aspect Ratio: 16:9 | Seamless horizontal)
+Prompt:
+2D game parallax background of a quiet frozen clockmaker workshop interior, tall arched frosted windows, dormant brass gears and hanging tools along dark timber walls, a cold dead boiler furnace in the distance, soft amber dust motes, deep indigo and warm bronze color palette, clean painterly 2D platformer art style, no characters, no text.
+
+[4] bg_ch2_frozen_alley.jpg (Aspect Ratio: 16:9 | Seamless horizontal)
+Prompt:
+2D game parallax background of a snow-blanketed steampunk cobblestone market alley at night, frozen steam fountains, icicles hanging from copper awnings, dim blue streetlamps, sleeping frosted rooftops in deep twilight fog, painterly 2D indie platformer environment art, no characters, no text.
+
+[5] bg_ch3_steam_foundry.jpg (Aspect Ratio: 16:9 | Seamless horizontal)
+Prompt:
+2D game parallax background of an industrial clockwork steam foundry, colossal iron boilers, copper pipes, vertical piston shafts, dim ember glow beneath cold soot and frost, moody rust-orange and slate-charcoal palette, crisp 2D side-scroller background art, no characters, no text.
+
+[6] bg_ch4_observatory.jpg (Aspect Ratio: 16:9 | Seamless horizontal)
+Prompt:
+2D game parallax background of an ancient celestial clocktower observatory, cracked glass dome opening to a deep violet starry nebula, brass telescopes, suspended crystal prisms refracting faint starlight, ethereal midnight violet and silver-frost palette, 2D game background illustration, no characters, no text.
+
+[7] bg_ch5_pulse_chamber.jpg (Aspect Ratio: 16:9 | Seamless horizontal)
+Prompt:
+2D game parallax background inside the heart chamber of a colossal clocktower, giant monumental brass pendulums and suspended counterweights receding into deep crimson-plum shadow, glowing heart-shaped filigree arches, dramatic atmospheric lighting, 2D platformer environment art, no characters, no text.
+
+[8] bg_ch6_sun_core.jpg (Aspect Ratio: 16:9 | Seamless horizontal)
+Prompt:
+2D game parallax background at the summit astrolabe of a sky-high clocktower, half-lit monumental geared Sun mechanism suspended above clouds and distant frozen spires, dramatic amber-gold and deep plum twilight sky, epic 2D side-scroller finale backdrop, no characters, no text.
+
+--------------------------------------------------------------------------------
+بخش ۳: شخصیت اصلی، ربات‌ها و دشمنان (Character & Enemy Sprites)
+--------------------------------------------------------------------------------
+
+[9] hero_doll_sheet.png (Aspect Ratio: 1:1 | Transparent PNG Sprite Sheet 4x4)
+Prompt:
+2D indie game sprite sheet of a cute small brass wind-up clockwork doll protagonist, side-view platformer animations (idle, walk cycle, jump, climb, hurt), round brass head with glowing amber visor eyes, short tattered crimson scarf, spinning golden wind-up key on its back, glowing tiny heart core on chest, crisp clean outlines, isolated on pure solid white background for easy transparency, consistent proportions across 4x4 grid.
+
+[10] city_citizen_robots.png (Aspect Ratio: 4:3 | Two states side-by-side)
+Prompt:
+2D game character sprite pair showing a small vintage clockwork citizen robot: left pose hunched asleep covered in blue frost with dark eyes; right pose standing happily awake with warm glowing amber eyes and small brass antenna, clean painterly 2D game asset style, isolated on solid neutral background.
+
+[11] enemy_frost_drone.png (Aspect Ratio: 1:1 | Transparent PNG)
+Prompt:
+2D game enemy sprite of a menacing hovering frost sentinel clockwork drone, sleek dark steel shell with frosted ice fins, glowing icy cyan cyclops lens eye, side profile, sharp silhouette, crisp indie game art style, isolated on pure white background.
+
+--------------------------------------------------------------------------------
+بخش ۴: اشیا، تله‌ها و آیتم‌های تعاملی (Props & Collectibles)
+--------------------------------------------------------------------------------
+
+[12] prop_save_gear.png (Aspect Ratio: 1:1)
+Prompt:
+2D game prop icon of an ornate antique brass checkpoint gear pedestal with an emerald-gold glowing core crystal in the center, intricate engravings, crisp game asset illustration, isolated on dark transparent-ready background.
+
+[13] prop_oil_barrel_and_drop.png (Aspect Ratio: 4:3)
+Prompt:
+2D game prop set: a warm glowing brass-banded wooden oil barrel emitting amber heat beside a luminous golden-amber oil droplet collectible, clean painterly indie game art, isolated on dark background.
+
+[14] item_memory_shard.png (Aspect Ratio: 1:1)
+Prompt:
+2D game collectible icon of a floating radiant violet-lavender memory crystal shard shaped like a faceted four-point star, soft ethereal glow, crisp outline, isolated on pure black background.
+
+[15] item_sun_wind_key.png (Aspect Ratio: 1:1)
+Prompt:
+2D game key item illustration of a majestic ornate golden clockwork wind-up key crafted like a miniature radiant sun, intricate filigree handle, warm metallic sheen, isolated on dark background.
+
+[16] prop_steam_vent_and_icicle.png (Aspect Ratio: 4:3)
+Prompt:
+2D game hazard sprite set: a pressurized copper steam vent valve with warning gauge and a jagged translucent icy stalactite crystal, clean side-view 2D platformer asset style, isolated on neutral dark background.
+
+--------------------------------------------------------------------------------
+بخش ۵: تکسچر رابط کاربری و قاب معماها (UI & Puzzle Textures)
+--------------------------------------------------------------------------------
+
+[17] ui_brass_panel_texture.jpg (Aspect Ratio: 4:3)
+Prompt:
+Top-down seamless texture of dark oxidized bronze and brushed brass clockwork plate with subtle engraved astronomical circles and corner rivets, moody dark vignette, clean surface for puzzle modal backdrop, no text.
+
+[18] ui_frost_astrolabe_dial.png (Aspect Ratio: 1:1)
+Prompt:
+Clean front-facing illustration of an intricate frosted glass and copper astrolabe dial ring, delicate degree markings, soft cyan and warm amber rim light, isolated on dark obsidian background, no text, no numbers.
+================================================================================

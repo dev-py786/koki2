@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+@theme {
+  --font-fa: "Vazirmatn", Tahoma, "Segoe UI", sans-serif;
+  --color-brass: #d9a441;
+  --color-copper: #c4703a;
+  --color-ink: #0b1020;
+  --color-frost: #9fd8ff;
+  --color-pulse: #ffb347;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: #05070f;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body {
+  font-family: var(--font-fa);
+  color: #f3e9d2;
+}
+
+.crt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.16) 0px, rgba(0, 0, 0, 0.16) 1px, transparent 2px, transparent 3px);
+  mix-blend-mode: multiply;
+}
+.crt::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.55) 100%);
+  z-index: 1;
+}
+
+.panel {
+  background: linear-gradient(160deg, rgba(30, 26, 40, 0.94), rgba(12, 14, 26, 0.96));
+  border: 2px solid rgba(217, 164, 65, 0.55);
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.5), 0 20px 60px rgba(0, 0, 0, 0.6), inset 0 0 40px rgba(217, 164, 65, 0.08);
+  border-radius: 18px;
+}
+
+.btn {
+  background: linear-gradient(180deg, #3a2f22, #241c14);
+  border: 2px solid #d9a441;
+  color: #ffe6b0;
+  border-radius: 12px;
+  padding: 0.6rem 1.2rem;
+  font-weight: 700;
+  transition: transform 0.12s, box-shadow 0.12s, background 0.2s;
+  box-shadow: 0 4px 0 #6b4b1c;
+}
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #6b4b1c, 0 0 20px rgba(255, 179, 71, 0.35);
+}
+.btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #6b4b1c;
+}
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(217, 164, 65, 0.45);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.5s ease-out both; }
+
+@keyframes pop {
+  0% { transform: scale(0.85); opacity: 0; }
+  60% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.pop { animation: pop 0.35s cubic-bezier(.2,.9,.3,1.3) both; }
+
+@keyframes shakeX {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+.shake { animation: shakeX 0.35s; }
+
+@keyframes heart {
+  0%, 100% { transform: scale(1); }
+  15% { transform: scale(1.25); }
+  30% { transform: scale(1); }
+  45% { transform: scale(1.15); }
+}
+.heart { animation: heart 1s infinite; }
+
+@keyframes spinSlow { to { transform: rotate(360deg); } }
+.spin-slow { animation: spinSlow 18s linear infinite; }
+
+@keyframes glow {
+  0%, 100% { text-shadow: 0 0 12px rgba(255, 179, 71, 0.6), 0 0 40px rgba(255, 120, 40, 0.3); }
+  50% { text-shadow: 0 0 22px rgba(255, 200, 100, 0.9), 0 0 60px rgba(255, 140, 60, 0.5); }
+}
+.title-glow { animation: glow 3s ease-in-out infinite; }
+
+@keyframes crtOn {
+  0% { transform: scale(1, 0.004); filter: brightness(4); opacity: 1; }
+  40% { transform: scale(1, 0.004); filter: brightness(4); }
+  70% { transform: scale(1, 1); filter: brightness(1.6); }
+  100% { transform: scale(1, 1); filter: brightness(1); }
+}
+.crt-on { animation: crtOn 0.7s ease-out both; }
+
+@keyframes toastIn {
+  0% { opacity: 0; transform: translate(-50%, -12px); }
+  12% { opacity: 1; transform: translate(-50%, 0); }
+  85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.toast { animation: toastIn 2.6s ease-out both; }
+
+.touch-btn {
+  background: rgba(255, 230, 176, 0.1);
+  border: 2px solid rgba(255, 210, 140, 0.4);
+  border-radius: 999px;
+  color: #ffe6b0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  backdrop-filter: blur(2px);
+}
+.touch-btn.on {
+  background: rgba(255, 179, 71, 0.35);
+  border-color: #ffb347;
+  transform: scale(0.94);
+}

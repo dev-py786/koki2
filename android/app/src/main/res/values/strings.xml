@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">آخرین کوک</string>
+    <string name="title_activity_main">آخرین کوک</string>
+    <string name="package_name">com.lastwind.game</string>
+    <string name="custom_url_scheme">com.lastwind.game</string>
+</resources>

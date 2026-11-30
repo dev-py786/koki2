@@ -1,11 +1,3 @@
-export interface HighScore {
-  name: string;
-  score: number;
-  chapter: number;
-  won: boolean;
-  date: number;
-}
-
 export interface SaveData {
   run: {
     chapter: number;
@@ -21,7 +13,7 @@ export interface SaveData {
   };
 }
 
-const SCORES_KEY = "last-wind-scores-v1";
+const BEST_SCORE_KEY = "last-wind-best-score-v1";
 const SAVE_KEY = "last-wind-save-v1";
 const MUTE_KEY = "last-wind-muted-v1";
 
@@ -31,34 +23,26 @@ export function fa(val: number | string): string {
   return String(val).replace(/\d/g, (d) => FA_DIGITS[Number(d)] ?? d);
 }
 
-export function loadScores(): HighScore[] {
+export function loadBestScore(): number {
   try {
-    const raw = localStorage.getItem(SCORES_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.slice(0, 10) : [];
+    const raw = localStorage.getItem(BEST_SCORE_KEY);
+    if (!raw) return 0;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : 0;
   } catch {
-    return [];
+    return 0;
   }
 }
 
-export function qualifies(score: number): boolean {
-  if (score <= 0) return false;
-  const list = loadScores();
-  if (list.length < 10) return true;
-  return score > list[list.length - 1].score;
-}
-
-export function addScore(entry: HighScore): HighScore[] {
-  const list = [...loadScores(), entry]
-    .sort((a, b) => b.score - a.score || b.date - a.date)
-    .slice(0, 10);
+export function saveBestScore(score: number): number {
+  const clean = Math.max(0, Math.round(score));
+  const best = Math.max(loadBestScore(), clean);
   try {
-    localStorage.setItem(SCORES_KEY, JSON.stringify(list));
+    localStorage.setItem(BEST_SCORE_KEY, String(best));
   } catch {
     // ignore storage quota errors
   }
-  return list;
+  return best;
 }
 
 export function loadSave(): SaveData | null {

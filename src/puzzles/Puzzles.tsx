@@ -9,11 +9,11 @@ const rand = (n: number) => Math.floor(Math.random() * n);
 
 /* ---------------- Gears ---------------- */
 function Gears({ n, done }: P & { n: number }) {
-  const N = 6;
+  const [mod] = useState(() => [4, 5, 6][rand(3)]);
   const [s, setS] = useState(() => {
     let st = Array(n).fill(0);
     do {
-      for (let k = 0; k < 5; k++) st = applyGearsMove(st, rand(n), -1 - rand(2), N);
+      for (let k = 0; k < 5 + rand(3); k++) st = applyGearsMove(st, rand(n), -1 - rand(2), mod);
     } while (st.every((v) => v === 0));
     return st;
   });
@@ -22,23 +22,27 @@ function Gears({ n, done }: P & { n: number }) {
 
   const click = (i: number) => {
     if (win) return;
-    const ns = applyGearsMove(s, i, 1, N);
+    const ns = applyGearsMove(s, i, 1, mod);
     setS(ns);
     setTurns((t) => t.map((v, j) => (Math.abs(j - i) <= 1 ? v + 1 : v)));
     sfx.gear();
     if (ns.every((v) => v === 0)) {
       setWin(true);
-      setTimeout(done, 450);
+      setTimeout(done, 420);
     }
   };
 
   return (
-    <div dir="ltr" className="flex flex-col items-center gap-3">
-      <div className="flex items-center justify-center gap-2 sm:gap-3 pt-4 pb-1">
+    <div dir="ltr" className="flex flex-col items-center gap-2">
+      <div className="flex items-center justify-center gap-2 sm:gap-3 pt-2">
         {s.map((v, i) => {
-          const ang = (i % 2 ? -1 : 1) * turns[i] * 60;
+          const stepDeg = 360 / mod;
+          const ang = (i % 2 ? -1 : 1) * turns[i] * stepDeg;
           const ok = v === 0;
-          const size = n === 3 ? "w-24 h-24 sm:w-28 sm:h-28" : "w-20 h-20 sm:w-24 sm:h-24";
+          const size =
+            n === 3
+              ? "w-[min(84px,22dvh)] h-[min(84px,22dvh)] sm:w-24 sm:h-24"
+              : "w-[min(70px,19dvh)] h-[min(70px,19dvh)] sm:w-22 sm:h-22";
           return (
             <button
               key={i}
@@ -47,7 +51,7 @@ function Gears({ n, done }: P & { n: number }) {
               aria-label={`چرخ ${i + 1}`}
               className="relative flex flex-col items-center cursor-pointer group focus-visible:outline-amber-300"
             >
-              <svg viewBox="0 0 20 14" className="w-4 h-3 -mb-1 drop-shadow" aria-hidden="true">
+              <svg viewBox="0 0 20 14" className="w-3.5 h-2.5 -mb-0.5 drop-shadow" aria-hidden="true">
                 <polygon points="2,1 18,1 10,13" fill={ok ? "#7fffa0" : "#ffb347"} />
               </svg>
               <div
@@ -76,12 +80,15 @@ function Gears({ n, done }: P & { n: number }) {
           );
         })}
       </div>
-      <div className="flex gap-2 text-sm text-amber-200/80">
+      <div className="flex items-center gap-2 text-xs sm:text-sm text-amber-200/85">
         {s.map((v, i) => (
           <span key={i} className={`px-2 py-0.5 rounded tabular-nums ${v === 0 ? "bg-emerald-500/20 text-emerald-200" : "bg-black/40"}`}>
             {fa(v)}
           </span>
         ))}
+        <span dir="rtl" className="text-[11px] text-amber-300/65">
+          (دور {fa(mod)} تایی)
+        </span>
       </div>
     </div>
   );
@@ -91,8 +98,9 @@ function Gears({ n, done }: P & { n: number }) {
 function Lights({ target, done }: P & { target: boolean }) {
   const [g, setG] = useState(() => {
     let a = Array(9).fill(target);
+    const steps = 4 + rand(3);
     do {
-      for (let k = 0; k < 4; k++) a = applyLightsMove(a, rand(9), 3);
+      for (let k = 0; k < steps; k++) a = applyLightsMove(a, rand(9), 3);
     } while (a.every((v) => v === target));
     return a;
   });
@@ -107,13 +115,13 @@ function Lights({ target, done }: P & { target: boolean }) {
     target ? sfx.tick() : sfx.steam();
     if (n.every((v) => v === target)) {
       setWin(true);
-      setTimeout(done, 450);
+      setTimeout(done, 420);
     }
   };
 
   return (
-    <div dir="ltr" className="flex flex-col items-center gap-3">
-      <div className="grid grid-cols-3 gap-2.5 w-64 max-w-full">
+    <div dir="ltr" className="flex flex-col items-center gap-2">
+      <div className="grid grid-cols-3 gap-2 w-[min(210px,48dvh)] max-w-full">
         {g.map((on, i) => (
           <button
             key={i}
@@ -169,60 +177,76 @@ const DIRS = [
 ];
 
 function PipeSprite({ baseMask, lit }: { baseMask: number; lit: boolean }) {
-  const glow = lit ? "brightness(1.22) drop-shadow(0 0 7px rgba(159,216,255,0.85))" : "brightness(0.78)";
-  if (baseMask === 5) {
+  const [teeMissing, setTeeMissing] = useState(false);
+  const [crossMissing, setCrossMissing] = useState(false);
+  const glow = lit ? "brightness(1.25) drop-shadow(0 0 6px rgba(159,216,255,0.85))" : "brightness(0.82)";
+
+  if (baseMask === 15 && !crossMissing) {
     return (
       <img
-        src="/sprites/puzzle_pipe_straight.png"
+        src="/sprites/puzzle_pipe_cross.png"
         alt=""
         aria-hidden="true"
-        className="w-full h-full object-contain pointer-events-none"
-        style={{ transform: "rotate(90deg)", filter: glow }}
-      />
-    );
-  }
-  if (baseMask === 10) {
-    return (
-      <img
-        src="/sprites/puzzle_pipe_straight.png"
-        alt=""
-        aria-hidden="true"
-        className="w-full h-full object-contain pointer-events-none"
+        onError={() => setCrossMissing(true)}
+        className="w-full h-full object-fill pointer-events-none"
         style={{ filter: glow }}
       />
     );
   }
-  if (baseMask === 7) {
+  if (baseMask === 5 || baseMask === 10) {
+    return (
+      <img
+        src="/sprites/puzzle_pipe_straight.png"
+        alt=""
+        aria-hidden="true"
+        className="w-full h-full object-fill pointer-events-none"
+        style={{ transform: baseMask === 5 ? "rotate(90deg)" : undefined, filter: glow }}
+      />
+    );
+  }
+  if (baseMask === 7 || baseMask === 15) {
+    if (baseMask === 7 && !teeMissing) {
+      return (
+        <img
+          src="/sprites/puzzle_pipe_tee.png"
+          alt=""
+          aria-hidden="true"
+          onError={() => setTeeMissing(true)}
+          className="w-full h-full object-fill pointer-events-none"
+          style={{ filter: glow }}
+        />
+      );
+    }
     return (
       <div className="relative w-full h-full pointer-events-none" style={{ filter: glow }}>
         <img
           src="/sprites/puzzle_pipe_straight.png"
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-contain"
+          className="absolute inset-0 w-full h-full object-fill"
           style={{ transform: "rotate(90deg)" }}
         />
         <img
           src="/sprites/puzzle_pipe_straight.png"
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-contain"
-          style={{ clipPath: "inset(0 0 0 42%)" }}
+          className="absolute inset-0 w-full h-full object-fill"
+          style={baseMask === 7 ? { clipPath: "inset(0 0 0 42%)" } : undefined}
         />
       </div>
     );
   }
   // Elbows: sprite opens LEFT (8) + BOTTOM (4) = mask 12
   let deg = 0;
-  if (baseMask === 9) deg = 90; // TOP + LEFT
-  else if (baseMask === 3) deg = 180; // TOP + RIGHT
-  else if (baseMask === 6) deg = 270; // RIGHT + BOTTOM
+  if (baseMask === 9) deg = 90;
+  else if (baseMask === 3) deg = 180;
+  else if (baseMask === 6) deg = 270;
   return (
     <img
       src="/sprites/puzzle_pipe_elbow.png"
       alt=""
       aria-hidden="true"
-      className="w-full h-full object-contain pointer-events-none"
+      className="w-full h-full object-fill pointer-events-none"
       style={{ transform: `rotate(${deg}deg)`, filter: glow }}
     />
   );
@@ -254,7 +278,7 @@ function Pipes({ done }: P) {
     if (!dfs(rs, 0)) path = Array.from({ length: C }, (_, i) => [rs, i] as [number, number]);
     const base = Array(R * C)
       .fill(0)
-      .map(() => [5, 3, 7, 3, 5][rand(5)]);
+      .map(() => [5, 3, 7, 15, 3, 5][rand(6)]);
     path.forEach(([r, c], i) => {
       let m = 0;
       const pr = i === 0 ? [r, c - 1] : path[i - 1];
@@ -302,27 +326,25 @@ function Pipes({ done }: P) {
     if (reached && !win) {
       setWin(true);
       sfx.steam();
-      setTimeout(done, 650);
+      setTimeout(done, 600);
     }
   }, [reached, win, done]);
 
   return (
-    <div dir="ltr" className="flex items-center justify-center gap-1.5">
-      {/* Left steam furnace */}
-      <div className="grid grid-rows-4 gap-1 h-[256px] w-9 shrink-0">
+    <div dir="ltr" className="flex items-stretch justify-center gap-1.5">
+      <div className="grid grid-rows-4 gap-1 w-7 sm:w-8 shrink-0">
         {Array.from({ length: R }, (_, r) => (
           <div key={r} className="flex items-center justify-end">
             {r === init.rs && (
-              <div className="w-8 h-10 rounded-lg bg-gradient-to-r from-[#5a2210] to-[#9a441a] border border-amber-400/60 flex items-center justify-center shadow-[0_0_12px_rgba(255,140,50,0.65)]">
-                <span className="w-3.5 h-3.5 rounded-full bg-amber-300 shadow-[0_0_8px_#ffae42]" />
+              <div className="w-7 h-8 rounded-lg bg-gradient-to-r from-[#5a2210] to-[#9a441a] border border-amber-400/60 flex items-center justify-center shadow-[0_0_10px_rgba(255,140,50,0.65)]">
+                <span className="w-3 h-3 rounded-full bg-amber-300 shadow-[0_0_8px_#ffae42]" />
               </div>
             )}
           </div>
         ))}
       </div>
 
-      {/* Pipe matrix */}
-      <div className="grid grid-cols-5 gap-1 w-[310px] sm:w-[320px] shrink-0">
+      <div className="grid grid-cols-5 gap-1 w-[min(290px,54dvh)] shrink-0">
         {masks.map((_, i) => {
           const on = lit.has(i);
           const b = init.base[i];
@@ -348,26 +370,25 @@ function Pipes({ done }: P) {
                 <PipeSprite baseMask={b} lit={on} />
               </div>
               {on && (
-                <span className="absolute inset-0 m-auto w-2.5 h-2.5 rounded-full bg-sky-100/90 shadow-[0_0_8px_#9fd8ff] pointer-events-none" />
+                <span className="absolute inset-0 m-auto w-2 h-2 rounded-full bg-sky-100/90 shadow-[0_0_8px_#9fd8ff] pointer-events-none" />
               )}
             </button>
           );
         })}
       </div>
 
-      {/* Right outlet */}
-      <div className="grid grid-rows-4 gap-1 h-[256px] w-9 shrink-0">
+      <div className="grid grid-rows-4 gap-1 w-7 sm:w-8 shrink-0">
         {Array.from({ length: R }, (_, r) => (
           <div key={r} className="flex items-center justify-start">
             {r === init.re && (
               <div
-                className={`w-8 h-10 rounded-lg border flex items-center justify-center transition-all ${
+                className={`w-7 h-8 rounded-lg border flex items-center justify-center transition-all ${
                   reached
                     ? "bg-sky-200/35 border-sky-200 shadow-[0_0_16px_rgba(159,216,255,0.85)]"
                     : "bg-[#1d2938] border-sky-800/60"
                 }`}
               >
-                <span className={`w-3.5 h-3.5 rounded-full ${reached ? "bg-sky-100 shadow-[0_0_8px_#fff]" : "bg-sky-900"}`} />
+                <span className={`w-3 h-3 rounded-full ${reached ? "bg-sky-100 shadow-[0_0_8px_#fff]" : "bg-sky-900"}`} />
               </div>
             )}
           </div>
@@ -381,27 +402,44 @@ function Pipes({ done }: P) {
 const WEIGHT_SPRITE = (w: number) =>
   w <= 1 ? "/sprites/puzzle_weight_0.png" : w <= 3 ? "/sprites/puzzle_weight_1.png" : "/sprites/puzzle_weight_2.png";
 
+function makeScaleSetup() {
+  const target = 6 + rand(8); // 6..13
+  const a = Math.max(1, Math.min(5, 1 + rand(Math.min(5, target - 2))));
+  const b = Math.max(1, Math.min(6, target - a));
+  const rem = target - a - b;
+  const solution = rem > 0 ? [a, b, rem] : [a, b];
+  const pool = [...solution];
+  while (pool.length < 5) {
+    pool.push(1 + rand(5));
+  }
+  return {
+    target,
+    weights: pool.sort(() => Math.random() - 0.5),
+  };
+}
+
 function Scale({ done }: P) {
-  const W = [2, 3, 1, 5, 2];
-  const [on, setOn] = useState<boolean[]>(W.map(() => false));
+  const [setup] = useState(makeScaleSetup);
+  const { target, weights: W } = setup;
+  const [on, setOn] = useState<boolean[]>(() => W.map(() => false));
   const [win, setWin] = useState(false);
   const sum = W.reduce((a, w, i) => a + (on[i] ? w : 0), 0);
-  const tilt = Math.max(-18, Math.min(18, (sum - 9) * 3));
+  const tilt = Math.max(-18, Math.min(18, (sum - target) * 3));
 
   const toggle = (i: number) => {
     if (win) return;
     const n = on.map((v, j) => (j === i ? !v : v));
     setOn(n);
     sfx.clank();
-    if (W.reduce((a, w, j) => a + (n[j] ? w : 0), 0) === 9) {
+    if (W.reduce((a, w, j) => a + (n[j] ? w : 0), 0) === target) {
       setWin(true);
-      setTimeout(done, 700);
+      setTimeout(done, 650);
     }
   };
 
   return (
-    <div dir="ltr" className="flex flex-col items-center gap-2.5">
-      <div className="relative w-64 sm:w-72 aspect-[916/863]">
+    <div dir="ltr" className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-5">
+      <div className="relative w-[min(215px,52dvh)] aspect-[916/863] shrink-0">
         <img
           src="/sprites/puzzle_scale.png"
           alt=""
@@ -409,35 +447,32 @@ function Scale({ done }: P) {
           className="w-full h-full object-contain pointer-events-none drop-shadow-[0_10px_24px_rgba(0,0,0,0.65)]"
         />
 
-        {/* Fulcrum balance indicator needle */}
         <svg
           viewBox="0 0 100 100"
-          className="absolute left-1/2 top-[19%] w-16 h-16 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+          className="absolute left-1/2 top-[19%] w-12 sm:w-14 h-12 sm:h-14 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
           aria-hidden="true"
         >
           <g style={{ transform: `rotate(${tilt}deg)`, transformOrigin: "50px 50px", transition: "transform 0.45s cubic-bezier(.3,1.5,.5,1)" }}>
-            <polygon points="50,10 46,48 54,48" fill={sum === 9 ? "#7fffa0" : "#ffcf7a"} stroke="#1d1208" strokeWidth="1.5" />
-            <circle cx="50" cy="50" r="5" fill={sum === 9 ? "#7fffa0" : "#ffd27a"} />
+            <polygon points="50,10 46,48 54,48" fill={sum === target ? "#7fffa0" : "#ffcf7a"} stroke="#1d1208" strokeWidth="1.5" />
+            <circle cx="50" cy="50" r="5" fill={sum === target ? "#7fffa0" : "#ffd27a"} />
           </g>
         </svg>
 
-        {/* Left reference weight (9) */}
         <div
           className="absolute left-[11%] top-[44%] w-[18%] flex flex-col items-center justify-end pointer-events-none transition-transform duration-450"
-          style={{ transform: `translateY(${Math.max(-8, Math.min(8, (9 - sum) * 1.1))}px)` }}
+          style={{ transform: `translateY(${Math.max(-8, Math.min(8, (target - sum) * 1.1))}px)` }}
         >
           <div className="relative flex flex-col items-center">
-            <img src="/sprites/puzzle_weight_2.png" alt="" className="w-9 h-12 object-contain drop-shadow" />
-            <span className="-mt-4 px-1.5 py-0.5 rounded bg-[#14202e]/90 border border-sky-200/70 text-xs font-black text-white tabular-nums">
-              {fa(9)}
+            <img src="/sprites/puzzle_weight_2.png" alt="" className="w-7 sm:w-8 h-9 sm:h-10 object-contain drop-shadow" />
+            <span className="-mt-3 px-1.5 py-0.5 rounded bg-[#14202e]/90 border border-sky-200/70 text-[11px] font-black text-white tabular-nums">
+              {fa(target)}
             </span>
           </div>
         </div>
 
-        {/* Right pan active weights */}
         <div
-          className="absolute right-[8%] top-[47%] w-[24%] h-12 flex items-end justify-center gap-0.5 pointer-events-none transition-transform duration-450"
-          style={{ transform: `translateY(${Math.max(-8, Math.min(8, (sum - 9) * 1.1))}px)` }}
+          className="absolute right-[8%] top-[47%] w-[24%] h-10 flex items-end justify-center gap-0.5 pointer-events-none transition-transform duration-450"
+          style={{ transform: `translateY(${Math.max(-8, Math.min(8, (sum - target) * 1.1))}px)` }}
         >
           {W.map((w, i) =>
             on[i] ? (
@@ -446,57 +481,81 @@ function Scale({ done }: P) {
                 src={WEIGHT_SPRITE(w)}
                 alt=""
                 className="object-contain drop-shadow"
-                style={{ height: w >= 5 ? 40 : w >= 2 ? 32 : 25 }}
+                style={{ height: w >= 5 ? 32 : w >= 2 ? 26 : 20 }}
               />
             ) : null,
           )}
         </div>
       </div>
 
-      <div dir="rtl" className={`text-lg font-bold tabular-nums ${sum === 9 ? "text-emerald-300" : "text-sky-200"}`}>
-        چپ: {fa(9)} — راست: {fa(sum)}
-      </div>
-      <div className="flex gap-2 flex-wrap justify-center">
-        {W.map((w, i) => (
-          <button
-            key={i}
-            type="button"
-            onClick={() => toggle(i)}
-            className={`w-14 h-16 rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 font-black transition-all active:scale-90 cursor-pointer ${
-              on[i] ? "bg-sky-300/25 border-sky-200 text-white -translate-y-1 shadow-[0_0_12px_rgba(125,211,252,0.45)]" : "bg-black/45 border-sky-900/70 text-sky-200"
-            }`}
-          >
-            <img src={WEIGHT_SPRITE(w)} alt="" aria-hidden="true" className="h-8 object-contain pointer-events-none" />
-            <span className="text-xs leading-none tabular-nums">{fa(w)}</span>
-          </button>
-        ))}
+      <div className="flex flex-col items-center gap-2">
+        <div dir="rtl" className={`text-sm sm:text-base font-bold tabular-nums ${sum === target ? "text-emerald-300" : "text-sky-200"}`}>
+          هدف: {fa(target)} — راست: {fa(sum)}
+        </div>
+        <div className="flex gap-1.5 flex-wrap justify-center max-w-[270px]">
+          {W.map((w, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => toggle(i)}
+              className={`w-11 h-12 sm:w-12 sm:h-14 rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 font-black transition-all active:scale-90 cursor-pointer ${
+                on[i]
+                  ? "bg-sky-300/25 border-sky-200 text-white -translate-y-0.5 shadow-[0_0_12px_rgba(125,211,252,0.45)]"
+                  : "bg-black/45 border-sky-900/70 text-sky-200"
+              }`}
+            >
+              <img src={WEIGHT_SPRITE(w)} alt="" aria-hidden="true" className="h-6 sm:h-7 object-contain pointer-events-none" />
+              <span className="text-[11px] leading-none tabular-nums">{fa(w)}</span>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
 }
 
 /* ---------------- Light path ---------------- */
+interface LightLayout {
+  entryRow: number;
+  target: [number, number];
+  mirrors: Record<string, "/" | "\\">;
+}
+
+const LIGHT_LAYOUTS: LightLayout[] = [
+  {
+    entryRow: 0,
+    target: [4, 1],
+    mirrors: { "0,3": "/", "2,3": "\\", "2,1": "\\", "1,4": "/", "3,2": "\\", "4,3": "/", "3,0": "/", "1,1": "\\" },
+  },
+  {
+    entryRow: 1,
+    target: [3, 4],
+    mirrors: { "1,2": "/", "4,2": "/", "4,4": "\\", "3,1": "/", "0,2": "/", "1,4": "/" },
+  },
+  {
+    entryRow: 4,
+    target: [0, 3],
+    mirrors: { "4,1": "\\", "1,1": "/", "1,3": "\\", "3,3": "\\", "0,1": "\\", "2,4": "/" },
+  },
+  {
+    entryRow: 2,
+    target: [4, 4],
+    mirrors: { "2,3": "\\", "0,3": "\\", "0,4": "/", "1,1": "/", "3,1": "\\", "4,1": "/" },
+  },
+];
+
 function LightPath({ done }: P) {
   const N = 5;
-  const target = [4, 1];
-  const [m, setM] = useState<Record<string, "/" | "\\">>({
-    "0,3": "/",
-    "2,3": "\\",
-    "2,1": "\\",
-    "1,4": "/",
-    "3,2": "\\",
-    "4,3": "/",
-    "3,0": "/",
-    "1,1": "\\",
-  });
+  const [layout] = useState(() => LIGHT_LAYOUTS[rand(LIGHT_LAYOUTS.length)]);
+  const [m, setM] = useState<Record<string, "/" | "\\">>(() => ({ ...layout.mirrors }));
   const [win, setWin] = useState(false);
 
-  let r = 0;
+  let r = layout.entryRow;
   let c = -1;
   let dr = 0;
   let dc = 1;
   const S = 60;
-  const pts: [number, number][] = [[-20, S / 2]];
+  const pts: [number, number][] = [[-20, layout.entryRow * S + S / 2]];
   let hit = false;
 
   for (let k = 0; k < 40; k++) {
@@ -507,7 +566,7 @@ function LightPath({ done }: P) {
       break;
     }
     pts.push([c * S + S / 2, r * S + S / 2]);
-    if (r === target[0] && c === target[1]) {
+    if (r === layout.target[0] && c === layout.target[1]) {
       hit = true;
       break;
     }
@@ -519,21 +578,21 @@ function LightPath({ done }: P) {
   useEffect(() => {
     if (hit && !win) {
       setWin(true);
-      setTimeout(done, 650);
+      setTimeout(done, 600);
     }
   }, [hit, win, done]);
 
   return (
     <div dir="ltr" className="flex flex-col items-center">
-      <svg viewBox={`-30 0 ${N * S + 40} ${N * S}`} className="w-full max-w-[400px]">
+      <svg viewBox={`-30 0 ${N * S + 40} ${N * S}`} className="w-[min(325px,54dvh)] h-auto">
         {Array.from({ length: N * N }, (_, i) => (
           <rect key={i} x={(i % N) * S + 2} y={Math.floor(i / N) * S + 2} width={S - 4} height={S - 4} rx={6} fill="#181228" stroke="#3a2f50" />
         ))}
-        <circle cx={-14} cy={S / 2} r={10} fill="#ffcf7a" />
+        <circle cx={-14} cy={layout.entryRow * S + S / 2} r={10} fill="#ffcf7a" />
         <image
           href="/sprites/puzzle_prism.png"
-          x={target[1] * S + 6}
-          y={target[0] * S + 6}
+          x={layout.target[1] * S + 6}
+          y={layout.target[0] * S + 6}
           width={S - 12}
           height={S - 12}
           opacity={hit ? 1 : 0.72}
@@ -555,14 +614,7 @@ function LightPath({ done }: P) {
             >
               <rect x={cc * S + 4} y={rr * S + 4} width={S - 8} height={S - 8} rx={6} fill="rgba(214,168,255,0.1)" />
               <g style={{ transform: `translate(${cc * S + S / 2}px,${rr * S + S / 2}px) rotate(${v === "/" ? -45 : 45}deg)`, transition: "transform 0.18s" }}>
-                <image
-                  href="/sprites/puzzle_mirror.png"
-                  x={-23}
-                  y={-7}
-                  width={46}
-                  height={14}
-                  preserveAspectRatio="none"
-                />
+                <image href="/sprites/puzzle_mirror.png" x={-23} y={-7} width={46} height={14} preserveAspectRatio="none" />
               </g>
             </g>
           );
@@ -581,7 +633,9 @@ const ECHO_SPRITES = [
 ];
 
 function Echo({ done }: P) {
-  const [seq, setSeq] = useState<number[]>(() => [rand(4), rand(4), rand(4)]);
+  const [startLen] = useState(() => 2 + rand(2));
+  const [maxLen] = useState(() => startLen + 2);
+  const [seq, setSeq] = useState<number[]>(() => Array.from({ length: startLen }, () => rand(4)));
   const [phase, setPhase] = useState<"show" | "input">("show");
   const [lit, setLit] = useState(-1);
   const [idx, setIdx] = useState(0);
@@ -601,11 +655,11 @@ function Echo({ done }: P) {
       const v = seq[i];
       setLit(v);
       sfx.note(v);
-      timers.push(window.setTimeout(() => setLit(-1), 360));
+      timers.push(window.setTimeout(() => setLit(-1), 350));
       i++;
-      timers.push(window.setTimeout(run, 580));
+      timers.push(window.setTimeout(run, 560));
     };
-    timers.push(window.setTimeout(run, 750));
+    timers.push(window.setTimeout(run, 650));
     return () => timers.forEach(clearTimeout);
   }, [phase, seq]);
 
@@ -620,28 +674,28 @@ function Echo({ done }: P) {
       setTimeout(() => {
         setBad(false);
         setPhase("show");
-      }, 650);
+      }, 600);
       return;
     }
     if (idx + 1 === seq.length) {
-      if (seq.length >= 5) {
+      if (seq.length >= maxLen) {
         setWin(true);
-        setTimeout(done, 550);
+        setTimeout(done, 520);
       } else {
         setTimeout(() => {
           setSeq((s) => [...s, rand(4)]);
           setPhase("show");
-        }, 550);
+        }, 520);
       }
     } else setIdx(idx + 1);
   };
 
   return (
-    <div dir="ltr" className={`flex flex-col items-center gap-3 ${bad ? "shake" : ""}`}>
-      <div dir="rtl" className="text-sm text-violet-200/80 tabular-nums">
-        {phase === "show" ? "گوش کن و ببین..." : `تکرار کن: ${fa(idx)}/${fa(seq.length)}`} — دور {fa(seq.length - 2)}/{fa(3)}
+    <div dir="ltr" className={`flex flex-col items-center gap-2 ${bad ? "shake" : ""}`}>
+      <div dir="rtl" className="text-xs sm:text-sm text-violet-200/80 tabular-nums">
+        {phase === "show" ? "گوش کن و ببین..." : `تکرار کن: ${fa(idx)}/${fa(seq.length)}`} — دور {fa(seq.length - startLen + 1)}/{fa(maxLen - startLen + 1)}
       </div>
-      <div className="grid grid-cols-2 gap-3 w-64 max-w-full">
+      <div className="grid grid-cols-2 gap-2 w-[min(195px,44dvh)] max-w-full">
         {ECHO_SPRITES.map((p, i) => {
           const active = lit === i;
           return (
@@ -650,10 +704,10 @@ function Echo({ done }: P) {
               type="button"
               onClick={() => press(i)}
               aria-label={`نشانه ${p.name}`}
-              className="aspect-square rounded-2xl p-2 transition-all duration-100 active:scale-95 cursor-pointer flex items-center justify-center"
+              className="aspect-square rounded-2xl p-1.5 transition-all duration-100 active:scale-95 cursor-pointer flex items-center justify-center"
               style={{
                 transform: active ? "scale(1.06)" : "scale(1)",
-                filter: active ? `brightness(1.35) drop-shadow(0 0 18px ${p.glow})` : "brightness(0.7)",
+                filter: active ? `brightness(1.35) drop-shadow(0 0 16px ${p.glow})` : "brightness(0.72)",
               }}
             >
               <img src={p.src} alt="" aria-hidden="true" className="w-full h-full object-contain pointer-events-none" />
@@ -669,10 +723,12 @@ function Echo({ done }: P) {
 const VIAL_CROP_TOP = [100, 68, 54, 40, 0];
 
 function Order({ done }: P) {
+  const [desc] = useState(() => Math.random() > 0.5);
+  const targetArr = desc ? [4, 3, 2, 1, 0] : [0, 1, 2, 3, 4];
   const [arr, setArr] = useState<number[]>(() => {
     let a: number[];
     do a = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5);
-    while (a.every((v, i) => v === i));
+    while (a.every((v, i) => v === targetArr[i]));
     return a;
   });
   const [sel, setSel] = useState(-1);
@@ -690,15 +746,17 @@ function Order({ done }: P) {
     setArr(a);
     setSel(-1);
     sfx.tick();
-    if (a.every((v, j) => v === j)) {
+    if (a.every((v, j) => v === targetArr[j])) {
       setWin(true);
-      setTimeout(done, 550);
+      setTimeout(done, 520);
     }
   };
 
   return (
-    <div className="flex flex-col items-center gap-3">
-      <div className="text-sm text-violet-200/80">از راست به چپ: از تهی تا پُر — یک دمِ کامل ←</div>
+    <div className="flex flex-col items-center gap-2.5">
+      <div className="text-xs sm:text-sm text-violet-200/85">
+        {desc ? "از راست به چپ: از پُر تا تهی ←" : "از راست به چپ: از تهی تا پُر ←"}
+      </div>
       <div className="flex gap-2">
         {arr.map((v, i) => (
           <button
@@ -706,10 +764,10 @@ function Order({ done }: P) {
             type="button"
             onClick={() => click(i)}
             aria-label={`شیشه ${i + 1}`}
-            className={`relative w-16 h-24 rounded-xl border-2 p-1.5 flex items-center justify-center transition-all cursor-pointer ${
+            className={`relative w-[min(56px,14vw)] h-[min(86px,25dvh)] sm:w-16 sm:h-24 rounded-xl border-2 p-1.5 flex items-center justify-center transition-all cursor-pointer ${
               sel === i
-                ? "border-amber-300 -translate-y-2 bg-amber-200/15 shadow-[0_0_14px_rgba(255,210,122,0.55)]"
-                : v === i && win
+                ? "border-amber-300 -translate-y-1.5 bg-amber-200/15 shadow-[0_0_14px_rgba(255,210,122,0.55)]"
+                : v === targetArr[i] && win
                   ? "border-emerald-300 bg-emerald-400/15"
                   : "border-violet-400/40 bg-black/40"
             }`}
@@ -740,11 +798,22 @@ function Order({ done }: P) {
 
 /* ---------------- Pulse ---------------- */
 function Pulse({ done }: P) {
+  const [initCfg] = useState(() => ({
+    speed: 1.45 + Math.random() * 0.45,
+    zone: { c: -45 + Math.random() * 90, w: 30 + rand(7) },
+  }));
   const [angle, setAngle] = useState(0);
   const [streak, setStreak] = useState(0);
-  const [zone, setZone] = useState({ c: 25, w: 34 });
+  const [zone, setZone] = useState(initCfg.zone);
   const [flash, setFlash] = useState<"" | "ok" | "bad">("");
-  const st = useRef({ t: 0, speed: 1.6, angle: 0, streak: 0, zone: { c: 25, w: 34 }, win: false });
+  const st = useRef({
+    t: Math.random() * 2,
+    speed: initCfg.speed,
+    angle: 0,
+    streak: 0,
+    zone: initCfg.zone,
+    win: false,
+  });
 
   useEffect(() => {
     let raf = 0;
@@ -774,14 +843,14 @@ function Pulse({ done }: P) {
         setTimeout(done, 450);
         return;
       }
-      s.speed += 0.32;
-      s.zone = { c: -55 + Math.random() * 110, w: Math.max(20, s.zone.w - 6) };
+      s.speed += 0.3;
+      s.zone = { c: -54 + Math.random() * 108, w: Math.max(20, s.zone.w - 5) };
     } else {
       s.streak = 0;
       sfx.fail();
       setFlash("bad");
-      s.speed = 1.6;
-      s.zone = { c: -50 + Math.random() * 100, w: 34 };
+      s.speed = initCfg.speed;
+      s.zone = { c: -50 + Math.random() * 100, w: 32 };
     }
     setStreak(s.streak);
     setZone(s.zone);
@@ -807,8 +876,8 @@ function Pulse({ done }: P) {
   };
 
   return (
-    <div dir="ltr" className={`flex flex-col items-center gap-3 ${flash === "bad" ? "shake" : ""}`}>
-      <div className="relative w-full max-w-[380px] aspect-[3/2] cursor-pointer" onPointerDown={tap}>
+    <div dir="ltr" className={`flex flex-col items-center gap-1.5 ${flash === "bad" ? "shake" : ""}`}>
+      <div className="relative w-[min(340px,62dvh)] aspect-[3/2] cursor-pointer" onPointerDown={tap}>
         <img
           src="/sprites/puzzle_pulse_dial.png"
           alt=""
@@ -816,12 +885,15 @@ function Pulse({ done }: P) {
           className="w-full h-full object-contain pointer-events-none drop-shadow-[0_6px_16px_rgba(0,0,0,0.65)]"
         />
         <svg viewBox="0 0 300 200" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+          {/* Uniform opaque track background covering baked highlight evenly */}
+          <path d={arc(-78, 78, 111)} stroke="#281438" strokeWidth={24} strokeLinecap="butt" fill="none" />
+          <path d={arc(-78, 78, 111)} stroke="#7b4b1e" strokeWidth={2} fill="none" opacity={0.45} />
+          {/* Active target sector: solid warm gold ONLY (never green) */}
           <path
-            d={arc(zone.c - zone.w / 2, zone.c + zone.w / 2, 114)}
-            stroke={flash === "ok" ? "#7fffa0" : "#ffd27a"}
-            strokeWidth={18}
-            strokeLinecap="round"
-            opacity={0.72}
+            d={arc(zone.c - zone.w / 2, zone.c + zone.w / 2, 111)}
+            stroke={flash === "ok" ? "#ffe99e" : "#ffb347"}
+            strokeWidth={24}
+            strokeLinecap="butt"
             fill="none"
           />
           <g style={{ transform: `rotate(${angle}deg)`, transformOrigin: "150px 167px" }}>
@@ -835,26 +907,28 @@ function Pulse({ done }: P) {
           <circle cx={150} cy={167} r={11} fill="#d9a441" stroke="#3a200a" strokeWidth={2} />
         </svg>
       </div>
-      <div className="flex gap-2">
-        {[0, 1, 2].map((i) => (
-          <span key={i} className={`w-5 h-5 rounded-full border-2 ${i < streak ? "bg-amber-300 border-amber-200" : "border-amber-200/40"}`} />
-        ))}
+      <div className="flex items-center gap-3">
+        <div className="flex gap-1.5">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className={`w-4 h-4 rounded-full border-2 ${i < streak ? "bg-amber-300 border-amber-200" : "border-amber-200/40"}`} />
+          ))}
+        </div>
+        <button type="button" onPointerDown={tap} className="btn btn-sm">
+          لمس کن
+        </button>
       </div>
-      <button type="button" onPointerDown={tap} className="btn">
-        لمس کن
-      </button>
     </div>
   );
 }
 
 /* ---------------- Mirror sun ---------------- */
 function Mirror({ done }: P) {
-  const R = 4;
-  const H = 3;
+  const [dims] = useState(() => (Math.random() > 0.5 ? { R: 4, H: 3 } : { R: 3, H: 3 }));
+  const { R, H } = dims;
   const [left] = useState(() => {
     let l: boolean[];
     do l = Array.from({ length: R * H }, () => Math.random() > 0.5);
-    while (l.filter(Boolean).length < 4);
+    while (l.filter(Boolean).length < 4 || l.filter(Boolean).length >= R * H - 1);
     return l;
   });
   const [right, setRight] = useState<boolean[]>(() => Array(R * H).fill(false));
@@ -868,13 +942,13 @@ function Mirror({ done }: P) {
     sfx.tick();
     if (n.every((v, j) => v === goal(Math.floor(j / H), j % H))) {
       setWin(true);
-      setTimeout(done, 650);
+      setTimeout(done, 600);
     }
   };
 
   return (
-    <div dir="ltr" className="relative flex items-center justify-center gap-3">
-      <div className="grid grid-cols-3 gap-1 w-36 sm:w-40">
+    <div dir="ltr" className="relative flex items-center justify-center gap-2.5 sm:gap-3">
+      <div className="grid grid-cols-3 gap-1 w-[min(144px,32dvh)]">
         {left.map((on, i) => (
           <div key={"l" + i} className="aspect-square rounded-lg overflow-hidden">
             <img
@@ -887,7 +961,7 @@ function Mirror({ done }: P) {
         ))}
       </div>
       <div className="w-0.5 self-stretch border-l-2 border-dashed border-amber-200/80 shadow-[0_0_10px_#ffcf7a]" />
-      <div className="grid grid-cols-3 gap-1 w-36 sm:w-40">
+      <div className="grid grid-cols-3 gap-1 w-[min(144px,32dvh)]">
         {right.map((on, i) => (
           <button
             key={"r" + i}
@@ -911,17 +985,17 @@ function Mirror({ done }: P) {
 
 /* ---------------- Shell ---------------- */
 const META: Record<PuzzleId, { title: string; hint: string }> = {
-  gears3: { title: "سه چرخ، یک قفل", hint: "هر چرخ، همسایه‌هایش را هم می‌چرخاند. همه را به هم‌آهنگی (صفر) برسان." },
-  gears4: { title: "وزنه‌ها بی‌تعادل‌اند", hint: "چهار چرخِ کوپل‌شده. نشانه‌ها را رو به بالا (صفر) هم‌تراز کن." },
-  lightsOff: { title: "نقشِ یخ — شیرها", hint: "هر شیر خودش و چهار همسایه‌اش را برمی‌گرداند. همه را خاموش کن." },
-  lightsOn: { title: "ترک‌های یخ", hint: "هر ضربه، ترک را به همسایه‌ها می‌برد. همهٔ خانه‌ها را روشن کن." },
+  gears3: { title: "سه چرخ، یک قفل", hint: "هر چرخ همسایه‌هایش را هم می‌چرخاند. همه را روی صفر بگذار." },
+  gears4: { title: "چرخ‌های کوپل‌شده", hint: "چهار چرخِ کوپل‌شده را به صفر هم‌آهنگ برسان." },
+  lightsOff: { title: "نقشِ یخ — شیرها", hint: "هر شیر خودش و همسایه‌هایش را برمی‌گرداند. همه را خاموش کن." },
+  lightsOn: { title: "ترک‌های یخ", hint: "هر ضربه ترک را به همسایه‌ها می‌برد. همه را روشن کن." },
   pipes: { title: "بخار", hint: "لوله‌ها را بچرخان تا بخار از کوره به دریچه برسد." },
-  scale: { title: "ترازوی یخی", hint: "وزنه‌ها را در کفهٔ راست بگذار تا با کفهٔ چپ (۹) برابر شود." },
+  scale: { title: "ترازوی یخی", hint: "وزنه‌های سمت راست را با کفهٔ چپ برابر کن." },
   lightpath: { title: "راهِ نور", hint: "آینه‌ها را بچرخان تا پرتو به بلور برسد." },
-  echo: { title: "چهار پرده — پژواک", hint: "دنبالهٔ نشانه‌ها را پس از نمایش، تکرار کن." },
-  order: { title: "ترتیبِ نفس", hint: "دو نشانه را پشتِ هم لمس کن تا جابه‌جا شوند." },
-  pulse: { title: "ضربانِ گمشده", hint: "سوزن را سه بار پشتِ سرِ هم در ناحیهٔ روشن لمس کن." },
-  mirror: { title: "خورشید نیمه است", hint: "نیمهٔ تاریک را آینهٔ نیمهٔ روشن کن." },
+  echo: { title: "چهار پرده — پژواک", hint: "دنبالهٔ نشانه‌ها را پس از نمایش تکرار کن." },
+  order: { title: "ترتیبِ نفس", hint: "دو شیشه را پشتِ هم لمس کن تا جابه‌جا شوند." },
+  pulse: { title: "ضربانِ گمشده", hint: "سوزن را سه بار روی بخشِ طلایی لمس کن." },
+  mirror: { title: "خورشید نیمه است", hint: "نیمهٔ راست را قرینهٔ نیمهٔ چپ بساز." },
 };
 
 export function PuzzleModal({ id, onSolve, onClose }: { id: PuzzleId; onSolve: () => void; onClose: () => void }) {
@@ -932,7 +1006,7 @@ export function PuzzleModal({ id, onSolve, onClose }: { id: PuzzleId; onSolve: (
     doneRef.current = true;
     setSolved(true);
     sfx.solve();
-    setTimeout(onSolve, 950);
+    setTimeout(onSolve, 900);
   };
   const meta = META[id];
   let body: ReactNode = null;
@@ -951,23 +1025,36 @@ export function PuzzleModal({ id, onSolve, onClose }: { id: PuzzleId; onSolve: (
   }
 
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/72 p-3" onPointerDown={(e) => e.stopPropagation()}>
-      <div className="panel pop w-full max-w-lg p-4 sm:p-6 relative max-h-full overflow-y-auto">
-        <div className="flex items-start justify-between gap-3 mb-2">
-          <div>
-            <div className="text-xs text-amber-300/75 tracking-wider">قفل</div>
-            <h2 className="text-xl sm:text-2xl font-black text-amber-100">{meta.title}</h2>
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/75 p-2 sm:p-3" onPointerDown={(e) => e.stopPropagation()}>
+      <div className="panel pop w-full max-w-lg p-3 sm:p-5 relative max-h-[96dvh] overflow-hidden flex flex-col justify-center">
+        <div className="flex items-center justify-between gap-2 mb-1">
+          <div className="flex items-baseline gap-2 min-w-0">
+            <span className="text-[11px] text-amber-300/75 shrink-0">قفل ·</span>
+            <h2 className="text-base sm:text-xl font-black text-amber-100 truncate">{meta.title}</h2>
           </div>
-          <button type="button" onClick={onClose} className="btn btn-ghost btn-sm">
+          <button type="button" onClick={onClose} className="btn btn-ghost btn-sm shrink-0">
             ترک ✕
           </button>
         </div>
-        <p className="text-sm text-amber-100/75 mb-4 leading-7">{meta.hint}</p>
+        <p className="text-xs sm:text-sm text-amber-100/75 mb-2 leading-snug">{meta.hint}</p>
         <div className={solved ? "opacity-60 pointer-events-none transition-opacity" : ""}>{body}</div>
         {solved && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="pop text-3xl sm:text-4xl font-black text-emerald-200 bg-black/80 px-6 py-3 rounded-2xl border-2 border-emerald-300/60">
-              گشوده شد! ✦
+            <div className="pop flex items-center gap-2.5 text-2xl sm:text-3xl font-black text-amber-100 bg-black/85 px-5 py-2.5 rounded-2xl border-2 border-amber-300/70 shadow-[0_0_24px_rgba(255,195,90,0.45)]">
+              <img
+                src="/sprites/solved_emblem.png"
+                alt=""
+                aria-hidden="true"
+                onError={(e) => {
+                  const img = e.currentTarget as HTMLImageElement;
+                  if (!img.dataset.fb) {
+                    img.dataset.fb = "1";
+                    img.src = "/sprites/truth_seal.png";
+                  }
+                }}
+                className="w-8 h-8 sm:w-10 sm:h-10 object-contain"
+              />
+              <span>گشوده شد!</span>
             </div>
           </div>
         )}
