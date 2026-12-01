@@ -53,6 +53,37 @@ export function shouldLandOneway(
   return vy >= 0 && prevBottom <= platY + 12;
 }
 
+/**
+ * Flying frost drones can ONLY detect and fire within the lower 180-degree
+ * hemisphere below them (dy >= 0) within range; never upward overhead.
+ */
+export function canDroneDetectAndFire(dx: number, dy: number, range = 360): boolean {
+  if (dy < 0) return false;
+  return Math.hypot(dx, dy) < range;
+}
+
+export interface ChapterMobility {
+  frostLevel: number; // 1 = Chapter 1 frozen, 0.5 = Chapter 2 half-thawed, 0 = Chapter 3+ normal
+  speedMul: number;
+  jumpMul: number;
+  accelMul: number;
+}
+
+/**
+ * Progressive thawing from Chapter 1 -> Chapter 2 (half) -> Chapter 3+ (normal).
+ * Warm oil lubrication temporarily relieves half of remaining frost stiffness.
+ */
+export function getChapterMobility(chapterIndex: number, warmOilActive = false): ChapterMobility {
+  const baseFrost = chapterIndex === 0 ? 1 : chapterIndex === 1 ? 0.5 : 0;
+  const effectiveFrost = warmOilActive ? baseFrost * 0.4 : baseFrost;
+  return {
+    frostLevel: effectiveFrost,
+    speedMul: Number((1 - effectiveFrost * 0.28 + (warmOilActive && baseFrost === 0 ? 0.04 : 0)).toFixed(3)),
+    jumpMul: Number((1 - effectiveFrost * 0.12).toFixed(3)),
+    accelMul: Number((1 - effectiveFrost * 0.24).toFixed(3)),
+  };
+}
+
 export interface EnergyStepInput {
   moving: boolean;
   climbing: boolean;

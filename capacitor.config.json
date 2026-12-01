@@ -2,5 +2,12 @@
   "appId": "com.lastwind.game",
   "appName": "آخرین کوک",
   "webDir": "dist",
-  "bundledWebRuntime": false
+  "bundledWebRuntime": false,
+  "backgroundColor": "#060913",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#060913"
+  }
 }

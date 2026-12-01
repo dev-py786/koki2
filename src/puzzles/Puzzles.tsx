@@ -41,8 +41,8 @@ function Gears({ n, done }: P & { n: number }) {
           const ok = v === 0;
           const size =
             n === 3
-              ? "w-[min(84px,22dvh)] h-[min(84px,22dvh)] sm:w-24 sm:h-24"
-              : "w-[min(70px,19dvh)] h-[min(70px,19dvh)] sm:w-22 sm:h-22";
+              ? "w-[min(84px,24dvh)] h-[min(84px,24dvh)] md:w-32 md:h-32"
+              : "w-[min(70px,21dvh)] h-[min(70px,21dvh)] md:w-28 md:h-28";
           return (
             <button
               key={i}
@@ -490,7 +490,7 @@ function Scale({ done }: P) {
 
       <div className="flex flex-col items-center gap-2">
         <div dir="rtl" className={`text-sm sm:text-base font-bold tabular-nums ${sum === target ? "text-emerald-300" : "text-sky-200"}`}>
-          هدف: {fa(target)} — راست: {fa(sum)}
+          هدف: {fa(target)} | کفهٔ راست: {fa(sum)}
         </div>
         <div className="flex gap-1.5 flex-wrap justify-center max-w-[270px]">
           {W.map((w, i) => (
@@ -693,7 +693,7 @@ function Echo({ done }: P) {
   return (
     <div dir="ltr" className={`flex flex-col items-center gap-2 ${bad ? "shake" : ""}`}>
       <div dir="rtl" className="text-xs sm:text-sm text-violet-200/80 tabular-nums">
-        {phase === "show" ? "گوش کن و ببین..." : `تکرار کن: ${fa(idx)}/${fa(seq.length)}`} — دور {fa(seq.length - startLen + 1)}/{fa(maxLen - startLen + 1)}
+        {phase === "show" ? "گوش کن و ببین..." : `تکرار کن: ${fa(idx)}/${fa(seq.length)}`} | دور {fa(seq.length - startLen + 1)}/{fa(maxLen - startLen + 1)}
       </div>
       <div className="grid grid-cols-2 gap-2 w-[min(195px,44dvh)] max-w-full">
         {ECHO_SPRITES.map((p, i) => {
@@ -755,16 +755,16 @@ function Order({ done }: P) {
   return (
     <div className="flex flex-col items-center gap-2.5">
       <div className="text-xs sm:text-sm text-violet-200/85">
-        {desc ? "از راست به چپ: از پُر تا تهی ←" : "از راست به چپ: از تهی تا پُر ←"}
+        {desc ? "از راست به چپ، از پُر تا تهی بچین" : "از راست به چپ، از تهی تا پُر بچین"}
       </div>
-      <div className="flex gap-2">
+      <div className="flex gap-2.5 sm:gap-4">
         {arr.map((v, i) => (
           <button
             key={i}
             type="button"
             onClick={() => click(i)}
-            aria-label={`شیشه ${i + 1}`}
-            className={`relative w-[min(56px,14vw)] h-[min(86px,25dvh)] sm:w-16 sm:h-24 rounded-xl border-2 p-1.5 flex items-center justify-center transition-all cursor-pointer ${
+            aria-label={`جام معجون ${i + 1}`}
+            className={`relative w-[min(58px,14vw)] h-[min(88px,26dvh)] sm:w-20 sm:h-28 md:w-24 md:h-36 rounded-xl border-2 p-1.5 sm:p-2 flex items-center justify-center transition-all cursor-pointer ${
               sel === i
                 ? "border-amber-300 -translate-y-1.5 bg-amber-200/15 shadow-[0_0_14px_rgba(255,210,122,0.55)]"
                 : v === targetArr[i] && win
@@ -987,13 +987,13 @@ function Mirror({ done }: P) {
 const META: Record<PuzzleId, { title: string; hint: string }> = {
   gears3: { title: "سه چرخ، یک قفل", hint: "هر چرخ همسایه‌هایش را هم می‌چرخاند. همه را روی صفر بگذار." },
   gears4: { title: "چرخ‌های کوپل‌شده", hint: "چهار چرخِ کوپل‌شده را به صفر هم‌آهنگ برسان." },
-  lightsOff: { title: "نقشِ یخ — شیرها", hint: "هر شیر خودش و همسایه‌هایش را برمی‌گرداند. همه را خاموش کن." },
+  lightsOff: { title: "نقشِ یخ و شیرها", hint: "هر شیر خودش و همسایه‌هایش را برمی‌گرداند. همه را خاموش کن." },
   lightsOn: { title: "ترک‌های یخ", hint: "هر ضربه ترک را به همسایه‌ها می‌برد. همه را روشن کن." },
   pipes: { title: "بخار", hint: "لوله‌ها را بچرخان تا بخار از کوره به دریچه برسد." },
   scale: { title: "ترازوی یخی", hint: "وزنه‌های سمت راست را با کفهٔ چپ برابر کن." },
   lightpath: { title: "راهِ نور", hint: "آینه‌ها را بچرخان تا پرتو به بلور برسد." },
-  echo: { title: "چهار پرده — پژواک", hint: "دنبالهٔ نشانه‌ها را پس از نمایش تکرار کن." },
-  order: { title: "ترتیبِ نفس", hint: "دو شیشه را پشتِ هم لمس کن تا جابه‌جا شوند." },
+  echo: { title: "پژواکِ چهار پرده", hint: "دنبالهٔ نشانه‌ها را پس از نمایش تکرار کن." },
+  order: { title: "جام‌های معجون", hint: "دو جامِ معجون را پشتِ هم لمس کن تا جابه‌جا شوند." },
   pulse: { title: "ضربانِ گمشده", hint: "سوزن را سه بار روی بخشِ طلایی لمس کن." },
   mirror: { title: "خورشید نیمه است", hint: "نیمهٔ راست را قرینهٔ نیمهٔ چپ بساز." },
 };
@@ -1025,19 +1025,30 @@ export function PuzzleModal({ id, onSolve, onClose }: { id: PuzzleId; onSolve: (
   }
 
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/75 p-2 sm:p-3" onPointerDown={(e) => e.stopPropagation()}>
-      <div className="panel pop w-full max-w-lg p-3 sm:p-5 relative max-h-[96dvh] overflow-hidden flex flex-col justify-center">
-        <div className="flex items-center justify-between gap-2 mb-1">
-          <div className="flex items-baseline gap-2 min-w-0">
-            <span className="text-[11px] text-amber-300/75 shrink-0">قفل ·</span>
-            <h2 className="text-base sm:text-xl font-black text-amber-100 truncate">{meta.title}</h2>
+    <div
+      data-testid="puzzle-backdrop"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-[20px]"
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <div
+        data-testid="puzzle-panel"
+        className="panel pop w-full h-full p-3 sm:p-6 relative overflow-hidden flex flex-col justify-between"
+      >
+        <div className="shrink-0">
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <div className="flex items-baseline gap-2 min-w-0">
+              <span className="text-[11px] text-amber-300/75 shrink-0">قفل ·</span>
+              <h2 className="text-base sm:text-xl font-black text-amber-100 truncate">{meta.title}</h2>
+            </div>
+            <button type="button" onClick={onClose} className="btn btn-ghost btn-sm shrink-0">
+              ترک ✕
+            </button>
           </div>
-          <button type="button" onClick={onClose} className="btn btn-ghost btn-sm shrink-0">
-            ترک ✕
-          </button>
+          <p className="text-xs sm:text-sm text-amber-100/75 mb-1 leading-snug">{meta.hint}</p>
         </div>
-        <p className="text-xs sm:text-sm text-amber-100/75 mb-2 leading-snug">{meta.hint}</p>
-        <div className={solved ? "opacity-60 pointer-events-none transition-opacity" : ""}>{body}</div>
+        <div className={`flex-1 min-h-0 flex items-center justify-center ${solved ? "opacity-60 pointer-events-none transition-opacity" : ""}`}>
+          {body}
+        </div>
         {solved && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <div className="pop flex items-center gap-2.5 text-2xl sm:text-3xl font-black text-amber-100 bg-black/85 px-5 py-2.5 rounded-2xl border-2 border-amber-300/70 shadow-[0_0_24px_rgba(255,195,90,0.45)]">

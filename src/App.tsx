@@ -21,7 +21,7 @@ const END_LINES = [
   { t: 3.4, s: "خورشیدِ یخ‌زده دوباره جان می‌گیرد و برفِ بام‌ها آب می‌شود." },
   { t: 6.2, s: "ربات‌های شهر یکی‌یکی بیدار می‌شوند و به سوی نور قدم برمی‌دارند..." },
   { t: 9.6, s: "تپشِ سینه‌ات آرام می‌گیرد؛ آخرین کوک وظیفه‌اش را به پایان رسانده است." },
-  { t: 13.0, s: "خورشید دوباره می‌چرخد — برای شهری که صبح را از یاد برده بود." },
+  { t: 13.0, s: "خورشید دوباره می‌چرخد؛ برای شهری که صبح را از یاد برده بود." },
 ];
 
 export default function App() {
@@ -84,7 +84,7 @@ export default function App() {
       toast: showToast,
       memory: (id) => setMemory(id),
       died: (lives) => {
-        showToast(`تپش خاموش شد — از جای امن بیدار شدی. ${fa(lives)} کوکِ یدک مانده.`);
+        showToast(`تپش خاموش شد و از جای امن بیدار شدی. ${fa(lives)} کوکِ یدک مانده.`);
         setFlashLife((x) => x + 1);
       },
       gameOver: () => {
@@ -365,7 +365,7 @@ export default function App() {
           </div>
 
           <div className="text-[11px] sm:text-xs text-amber-100/65 text-center shrink-0">
-            کنترل لمسی: چپ و راست · بالا / پرش · تعامل
+            کنترل لمسی: چپ و راست · بالا و پرش · تعامل
           </div>
         </div>
       )}
@@ -377,7 +377,7 @@ export default function App() {
               <b className="text-amber-200">تپش (انرژی کوک):</b> هر حرکت و پرش از کوکِ تو کم می‌کند. ایستادن آرام تپش را برمی‌گرداند و کنارِ <b>بشکهٔ گرم</b> یا <b>چرخ‌دندهٔ ذخیره</b> تند پر می‌شود.
             </li>
             <li>
-              <b className="text-amber-200">روغن:</b> قطره‌های روغن را بردار و برای آزاد کردنِ چرخ‌دنده‌های خشک و بیدار کردن ربات‌های یخ‌زده به کار ببر.
+              <b className="text-amber-200">روغن:</b> قطره‌های روغن را بردار و برای آزاد کردنِ چرخ‌دنده‌های خشک، بیدار کردنِ ربات‌های یخ‌زده و گرم کردنِ مفاصل کنار بشکه به کار ببر. داشتنِ ۲ روغن هنگام خاموشیِ تپش جانت را نجات می‌دهد.
             </li>
             <li>
               <b className="text-amber-200">پرنده‌های یخی:</b> اگر از بالا روی آن‌ها بپری خاموش می‌شوند و به بالا جهش می‌کنی.
@@ -386,7 +386,7 @@ export default function App() {
               <b className="text-violet-200">پاره‌های خاطره:</b> پس از گشودنِ قفلِ اصلی هر فصل ظاهر می‌شوند و برای چرخاندنِ کلیدِ خورشید لازم‌اند.
             </li>
             <li>
-              <b className="text-amber-200">کنترل بازی:</b> در سمت چپ برای حرکت به چپ و راست، و در سمت راست دکمهٔ بالا (پرش / بالا رفتن از نردبان) و دکمهٔ تعامل (هنگام نزدیک شدن به دستگاه‌ها فعال می‌شود) قرار دارند.
+              <b className="text-amber-200">کنترل بازی:</b> در سمت چپ برای حرکت به چپ و راست، و در سمت راست دکمهٔ بالا و پرش (همراه با بالارفتن از نردبان) و دکمهٔ تعامل (هنگام نزدیک شدن به دستگاه‌ها فعال می‌شود) قرار دارند.
             </li>
           </ul>
         </Modal>
@@ -396,7 +396,7 @@ export default function App() {
         <Modal onClose={() => (ending === "credits" ? setEnding("menu") : setScreen("menu"))} title="سازندگان">
           <div className="text-center space-y-3 text-amber-50/85 leading-8">
             <p>
-              <b className="text-amber-200">آخرین کوک</b> — بازیِ معمایی-سکویی دربارهٔ عروسکی کوکی و خورشیدی که از حرکت ایستاد.
+              <b className="text-amber-200">آخرین کوک</b>: بازیِ معمایی و سکویی دربارهٔ رباتی کوکی و خورشیدی که از حرکت ایستاد.
             </p>
             <p>گرافیک، انیمیشن و صدا: تمام‌روندی با Canvas2D و WebAudio</p>
             <p className="text-amber-300/85 pt-2">«با دستِ خودش ساخت.»</p>
@@ -542,7 +542,6 @@ export default function App() {
             />
             <TouchBtn
               src="/sprites/touch_up.png"
-              caption="بالا / پرش"
               aria="بالا و پرش"
               k="up"
               set={setTouchKey}
@@ -566,17 +565,27 @@ export default function App() {
       )}
 
       {paused && playing && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/70 p-4">
-          <div className="panel pop p-5 sm:p-6 w-full max-w-sm text-center">
-            <h2 className="text-2xl sm:text-3xl font-black text-amber-100 mb-1">توقف</h2>
-            <p className="text-amber-200/70 text-sm mb-4">چرخ‌ها لحظه‌ای نفس می‌کشند.</p>
-            <div className="flex flex-col gap-2.5">
-              <button type="button" className="btn" onClick={() => setPaused(false)}>
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-3 sm:p-4">
+          <div className="panel pop p-3.5 sm:p-6 w-full max-w-sm max-h-[94dvh] overflow-y-auto text-center">
+            <h2 className="text-xl sm:text-3xl font-black text-amber-100 mb-0.5">توقف</h2>
+            <p className="text-amber-200/70 text-xs sm:text-sm mb-2.5 sm:mb-4">چرخ‌ها لحظه‌ای نفس می‌کشند.</p>
+            <div className="flex flex-col gap-1.5 sm:gap-2.5">
+              <button type="button" className="btn py-2 sm:py-3 text-sm sm:text-base" onClick={() => setPaused(false)}>
                 ادامه
               </button>
               <button
                 type="button"
-                className="btn btn-ghost"
+                className="btn btn-ghost py-2 sm:py-3 text-sm sm:text-base flex items-center justify-center gap-2"
+                onClick={toggleMute}
+              >
+                <span className="w-5 h-5 sm:w-6 sm:h-6 inline-flex shrink-0">
+                  <SoundIcon muted={muted} />
+                </span>
+                <span>{muted ? "صدا: خاموش" : "صدا: روشن"}</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost py-2 sm:py-3 text-sm sm:text-base"
                 onClick={() => {
                   setPaused(false);
                   gameRef.current?.returnToSafe();
@@ -584,10 +593,10 @@ export default function App() {
               >
                 بازگشت به جای امن
               </button>
-              <button type="button" className="btn btn-ghost" onClick={restartChapter}>
+              <button type="button" className="btn btn-ghost py-2 sm:py-3 text-sm sm:text-base" onClick={restartChapter}>
                 شروعِ دوبارهٔ فصل
               </button>
-              <button type="button" className="btn btn-ghost" onClick={toMenu}>
+              <button type="button" className="btn btn-ghost py-2 sm:py-3 text-sm sm:text-base" onClick={toMenu}>
                 منوی اصلی
               </button>
             </div>
@@ -657,7 +666,7 @@ export default function App() {
               <Stat k="امتیاز" v={fa(Math.round(gameRef.current?.run.score ?? 0))} />
             </div>
             <button type="button" data-start="true" className="btn w-full" onClick={nextChapter}>
-              به سوی {CH_NAMES[chDone.chapter + 1]} ←
+              به سوی {CH_NAMES[chDone.chapter + 1]}
             </button>
           </div>
         </div>
@@ -712,21 +721,18 @@ export default function App() {
           <div className="panel pop p-5 sm:p-7 w-full max-w-md text-center">
             <h2 className="font-display text-4xl sm:text-5xl text-amber-100">طلوع</h2>
             <p className="text-amber-50/85 text-sm sm:text-base leading-7 mt-2">
-              خورشید دوباره می‌چرخد — برای شهری که صبح را از یاد برده بود.
+              خورشید دوباره می‌چرخد؛ برای شهری که صبح را از یاد برده بود.
             </p>
             <div className="grid grid-cols-2 gap-2 my-4">
               <Stat k="امتیازِ نهایی" v={fa(Math.round(gameRef.current?.run.score ?? 0))} />
               <Stat k="بیشترین امتیاز" v={fa(bestScore)} />
             </div>
             <div className="flex flex-col gap-2">
-              <button type="button" className="btn" onClick={() => setEnding("watch")}>
-                تماشای طلوع
-              </button>
-              <button type="button" className="btn btn-ghost" onClick={() => setEnding("credits")}>
+              <button type="button" className="btn" onClick={() => setEnding("credits")}>
                 سازندگان
               </button>
-              <button type="button" data-start="true" className="btn btn-ghost" onClick={startNew}>
-                شروعِ دوباره
+              <button type="button" data-start="true" className="btn btn-ghost" onClick={toMenu}>
+                بازگشت به منو
               </button>
             </div>
           </div>

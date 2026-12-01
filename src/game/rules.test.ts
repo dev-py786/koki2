@@ -6,13 +6,15 @@ import {
   applyGearsMove,
   applyLightsMove,
   canClaimSunKey,
+  canDroneDetectAndFire,
   checkDroneStomp,
   computeChapterBonus,
   computeSteamPhase,
+  getChapterMobility,
   shouldLandOneway,
   stepEnergy,
 } from "./rules";
-import { LEVELS, TRUTH } from "./levels";
+import { LEVELS, MEMORIES, TRUTH } from "./levels";
 
 test("aabbOverlap detects intersection and non-overlap cleanly", () => {
   assert.equal(
@@ -27,12 +29,36 @@ test("aabbOverlap detects intersection and non-overlap cleanly", () => {
 
 test("checkDroneStomp disables drone from above without hurting player, hurts from side", () => {
   const drone = { x: 100, y: 200, w: 34, h: 26 };
-  // Descending from above
   assert.equal(checkDroneStomp({ x: 104, y: 185, w: 20, h: 36 }, 204, 240, drone), "stomp");
-  // Side collision while grounded/rising
   assert.equal(checkDroneStomp({ x: 90, y: 204, w: 20, h: 36 }, 240, -100, drone), "hit");
-  // Separated
   assert.equal(checkDroneStomp({ x: 20, y: 200, w: 20, h: 36 }, 236, 100, drone), "none");
+});
+
+test("canDroneDetectAndFire restricts drone targeting strictly to lower 180-deg hemisphere", () => {
+  // Strictly below or horizon within range -> fires
+  assert.equal(canDroneDetectAndFire(0, 120, 360), true);
+  assert.equal(canDroneDetectAndFire(180, 0, 360), true);
+  assert.equal(canDroneDetectAndFire(-200, 150, 360), true);
+  // Above drone (dy < 0) -> never shoots overhead
+  assert.equal(canDroneDetectAndFire(0, -1, 360), false);
+  assert.equal(canDroneDetectAndFire(60, -120, 360), false);
+  // Out of range below -> false
+  assert.equal(canDroneDetectAndFire(0, 420, 360), false);
+});
+
+test("getChapterMobility applies full frost in Ch1, half frost in Ch2, normal in Ch3+, eased by warm oil", () => {
+  const ch1Cold = getChapterMobility(0, false);
+  const ch2Cold = getChapterMobility(1, false);
+  const ch3Cold = getChapterMobility(2, false);
+  assert.equal(ch1Cold.frostLevel, 1);
+  assert.equal(ch2Cold.frostLevel, 0.5);
+  assert.equal(ch3Cold.frostLevel, 0);
+  assert.ok(ch1Cold.speedMul < ch2Cold.speedMul && ch2Cold.speedMul < ch3Cold.speedMul);
+  assert.ok(ch1Cold.jumpMul < ch2Cold.jumpMul && ch2Cold.jumpMul < ch3Cold.jumpMul);
+
+  const ch1Oiled = getChapterMobility(0, true);
+  assert.ok(ch1Oiled.frostLevel < ch1Cold.frostLevel);
+  assert.ok(ch1Oiled.speedMul > ch1Cold.speedMul);
 });
 
 test("shouldLandOneway catches descending hero unless climbing or intentionally dropping", () => {
@@ -102,18 +128,46 @@ test("canClaimSunKey requires memories 1..4 and chapter bonus rewards speed & li
   assert.ok(computeChapterBonus(60, 3) > computeChapterBonus(180, 1));
 });
 
-test("all 6 chapters load with valid spawns above solid platforms, unique object IDs, and updated story", () => {
+test("all 6 chapters load with grounded geometry, non-overlapping items, potion chalices, and clean lore/text", () => {
   assert.equal(LEVELS.length, 6);
-  assert.ok(!TRUTH.includes("ساعت‌ساز خود خورشید را متوقف کرد"));
+  const loreStrings = [TRUTH, ...Object.values(MEMORIES).flatMap((m) => [m.title, m.text])];
+  for (const txt of loreStrings) {
+    assert.ok(!txt.includes("پیرمرد"), `Unexpected old-man lore in: ${txt}`);
+    assert.ok(!txt.includes("ساعت‌ساز"), `Unexpected clockmaker lore in: ${txt}`);
+    assert.ok(!/[—–\-←→↑↓]/.test(txt), `Unexpected dash/arrow in lore: ${txt}`);
+  }
+
+  let hasOrderPuzzle = false;
   LEVELS.forEach((make, idx) => {
     const lvl = make();
-    assert.ok(lvl.width >= 2900, `Chapter ${idx + 1} width too small`);
+    assert.ok(lvl.width >= 3400, `Chapter ${idx + 1} width too small`);
     assert.ok(lvl.platforms.length >= 5, `Chapter ${idx + 1} needs platforms`);
+
+    for (const s of [lvl.name, lvl.goal, ...lvl.objects.map((o) => o.label ?? "")]) {
+      assert.ok(!/[—–\-←→↑↓]/.test(s), `Disallowed dash/arrow in Ch${idx + 1}: ${s}`);
+    }
+
     const ids = new Set<string>();
     for (const o of lvl.objects) {
       assert.ok(!ids.has(o.id), `Duplicate object id ${o.id}`);
       ids.add(o.id);
+      if (o.puzzle === "order") hasOrderPuzzle = true;
     }
+
+    // All springs sit firmly on top of a platform (top edge y - 12..16 matches platform y)
+    for (const sp of lvl.springs) {
+      const supported = lvl.platforms.some(
+        (pl) => sp.x + 8 >= pl.x && sp.x + sp.w - 8 <= pl.x + pl.w && Math.abs(sp.y + 12 - pl.y) <= 2,
+      );
+      assert.equal(supported, true, `Ch${idx + 1} spring at x=${sp.x},y=${sp.y} is floating`);
+
+      // No dryGear overlaps a spring
+      for (const dg of lvl.objects.filter((o) => o.kind === "dryGear")) {
+        const dist = Math.hypot(sp.x + sp.w / 2 - (dg.x + dg.w / 2), sp.y - (dg.y + dg.h));
+        assert.ok(dist >= 55, `Ch${idx + 1} dryGear ${dg.id} too close (${Math.round(dist)}px) to spring`);
+      }
+    }
+
     const playerBox = { x: lvl.spawn.x, y: lvl.spawn.y, w: 28, h: 42 };
     for (const pl of lvl.platforms) {
       assert.equal(
@@ -123,4 +177,7 @@ test("all 6 chapters load with valid spawns above solid platforms, unique object
       );
     }
   });
+
+  assert.equal(hasOrderPuzzle, true, "Potion Chalices (order) puzzle must appear in campaign");
 });
+

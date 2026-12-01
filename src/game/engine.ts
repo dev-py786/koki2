@@ -10,9 +10,11 @@ import {
 import {
   PHYSICS,
   aabbOverlap,
+  canDroneDetectAndFire,
   checkDroneStomp,
   computeChapterBonus,
   computeSteamPhase,
+  getChapterMobility,
   shouldLandOneway,
   stepEnergy,
   type Rect,
@@ -90,6 +92,17 @@ interface MovingRuntime {
   t: number;
 }
 
+interface CitizenRuntime {
+  x: number;
+  vx: number;
+  facing: 1 | -1;
+  pauseTimer: number;
+  strideTimer: number;
+  walkPhase: number;
+  minX: number;
+  maxX: number;
+}
+
 const POOL_SIZE = 240;
 const BOLT_POOL_SIZE = 24;
 
@@ -158,10 +171,12 @@ export class Game {
   private endingT = 0;
   private unlockedIds = new Set<string>();
   private solvedIds = new Set<string>();
+  private warmOilTimer = 0;
 
   private movingRt: MovingRuntime[] = [];
   private dronesRt: Map<number, DroneRuntime> = new Map();
   private iciclesRt: Map<number, IcicleRuntime> = new Map();
+  private citizensRt: Map<string, CitizenRuntime> = new Map();
 
   private keysHeld = new Set<string>();
   private justPressed = new Set<string>();
@@ -394,10 +409,12 @@ export class Game {
     this.chIdx = idx;
     this.level = LEVELS[idx]();
     this.chapterTime = 0;
+    this.warmOilTimer = 0;
     this.unlockedIds.clear();
     this.solvedIds.clear();
     this.dronesRt.clear();
     this.iciclesRt.clear();
+    this.citizensRt.clear();
     for (const b of this.bolts) b.active = false;
 
     this.movingRt = this.level.movingPlatforms.map((m) => ({
@@ -429,6 +446,25 @@ export class Game {
     for (const obj of this.level.objects) {
       if (obj.kind === "memory" && obj.memoryId && this.run.memories.includes(obj.memoryId)) {
         obj.collected = true;
+      }
+      if (obj.kind === "citizen") {
+        const cx = obj.x + obj.w / 2;
+        const by = obj.y + obj.h;
+        const host = this.level.platforms.find(
+          (pl) => cx >= pl.x && cx <= pl.x + pl.w && Math.abs(pl.y - by) <= 18,
+        );
+        const minX = host ? Math.max(host.x + 28, cx - 95) : cx - 60;
+        const maxX = host ? Math.min(host.x + host.w - 28, cx + 95) : cx + 60;
+        this.citizensRt.set(obj.id, {
+          x: cx,
+          vx: 0,
+          facing: Math.random() > 0.5 ? 1 : -1,
+          pauseTimer: 0.6 + Math.random() * 1.4,
+          strideTimer: 1.8 + Math.random() * 2.0,
+          walkPhase: Math.random() * Math.PI * 2,
+          minX: Math.min(cx, minX),
+          maxX: Math.max(cx, maxX),
+        });
       }
     }
 
@@ -584,12 +620,17 @@ export class Game {
       this.dropTimer = 0.22;
     }
 
-    // 3. Horizontal movement
+    if (this.warmOilTimer > 0) {
+      this.warmOilTimer = Math.max(0, this.warmOilTimer - dt);
+    }
+    const mobility = getChapterMobility(this.chIdx, this.warmOilTimer > 0);
+
+    // 3. Horizontal movement (Chapter 1 frozen stiffness -> Chapter 2 half -> Chapter 3+ normal)
     const dir = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
     if (dir !== 0) p.facing = dir as 1 | -1;
 
-    const accel = p.onGround ? PHYSICS.GROUND_ACCEL : PHYSICS.AIR_ACCEL;
-    const targetVx = dir * PHYSICS.MOVE_SPEED;
+    const accel = (p.onGround ? PHYSICS.GROUND_ACCEL : PHYSICS.AIR_ACCEL) * mobility.accelMul;
+    const targetVx = dir * PHYSICS.MOVE_SPEED * mobility.speedMul;
     if (p.vx < targetVx) p.vx = Math.min(targetVx, p.vx + accel * dt);
     else if (p.vx > targetVx) p.vx = Math.max(targetVx, p.vx - accel * dt);
 
@@ -599,7 +640,7 @@ export class Game {
 
     let justJumped = false;
     if (p.jumpBuf > 0 && p.coyote > 0) {
-      p.vy = PHYSICS.JUMP_VEL;
+      p.vy = PHYSICS.JUMP_VEL * mobility.jumpMul;
       p.onGround = false;
       p.climbing = false;
       p.coyote = 0;
@@ -620,7 +661,7 @@ export class Game {
     // 5. Vertical movement / gravity
     if (p.climbing && ladder) {
       const climbDir = (moveDown ? 1 : 0) - (moveUp ? 1 : 0);
-      p.vy = climbDir * PHYSICS.CLIMB_SPEED;
+      p.vy = climbDir * PHYSICS.CLIMB_SPEED * Math.max(0.85, mobility.speedMul);
     } else {
       p.vy = Math.min(PHYSICS.MAX_FALL, p.vy + PHYSICS.GRAVITY * dt);
     }
@@ -743,8 +784,19 @@ export class Game {
     });
 
     if (p.energy <= 0) {
-      this.hurtPlayer(true);
-      return;
+      if (this.run.oil >= 2) {
+        this.run.oil -= 2;
+        p.energy = 65;
+        this.warmOilTimer = Math.max(this.warmOilTimer, 14);
+        p.invuln = 1.2;
+        sfx.oil();
+        this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, "#ffb347", 18, 170);
+        this.cb.toast("۲ قطره روغنِ اضطراری تپشت را نجات داد!");
+        this.pushHud(true);
+      } else {
+        this.hurtPlayer(true);
+        return;
+      }
     }
 
     // Abyss fall
@@ -756,8 +808,11 @@ export class Game {
     // 11. Hazards & projectiles (pass prevBottom for fair stomp checks)
     this.updateHazards(dt, prevBottom);
 
+    // 11b. Natural NPC citizen movement
+    this.updateCitizens(dt);
+
     // 12. Interactive objects & pickups
-    const prompt = this.updateObjects(interactJust);
+    const prompt = this.updateObjects(interactJust, mobility.frostLevel);
 
     // 13. Camera follow & particles
     const lookAhead = p.facing * 75;
@@ -853,8 +908,10 @@ export class Game {
           if (rt.telegraphing <= 0) {
             const dx = p.x + p.w / 2 - rt.x;
             const dy = p.y + p.h / 2 - rt.y;
-            const len = Math.max(1, Math.hypot(dx, dy));
-            this.spawnBolt(rt.x, rt.y + 8, (dx / len) * 230, (dy / len) * 230);
+            if (canDroneDetectAndFire(dx, dy, 460)) {
+              const len = Math.max(1, Math.hypot(dx, dy));
+              this.spawnBolt(rt.x, rt.y + 8, (dx / len) * 230, (dy / len) * 230);
+            }
           }
         } else {
           rt.x += rt.dir * h.speed * dt;
@@ -866,8 +923,9 @@ export class Game {
             rt.dir = 1;
           }
           rt.fireTimer -= dt;
-          const distToPlayer = Math.hypot(p.x - rt.x, p.y - rt.y);
-          if (rt.fireTimer <= 0 && distToPlayer < 460) {
+          const dx = p.x + p.w / 2 - rt.x;
+          const dy = p.y + p.h / 2 - rt.y;
+          if (rt.fireTimer <= 0 && canDroneDetectAndFire(dx, dy, 420)) {
             rt.fireTimer = h.fireInterval;
             rt.telegraphing = 0.48;
             sfx.telegraph();
@@ -994,7 +1052,51 @@ export class Game {
     this.pushHud(true);
   }
 
-  private updateObjects(interactJust: boolean): string | null {
+  private updateCitizens(dt: number): void {
+    const px = this.player.x + this.player.w / 2;
+    for (const o of this.level.objects) {
+      if (o.kind !== "citizen") continue;
+      const awake = !!o.activated || (!!o.requiresPuzzle && this.solvedIds.has(o.requiresPuzzle));
+      if (!awake) continue;
+      const rt = this.citizensRt.get(o.id);
+      if (!rt) continue;
+
+      if (rt.pauseTimer > 0) {
+        rt.pauseTimer -= dt;
+        rt.vx *= Math.max(0, 1 - dt * 10);
+        if (Math.abs(rt.vx) < 2) rt.vx = 0;
+        // Look gently toward the hero while resting when close
+        if (Math.abs(px - rt.x) < 220) {
+          rt.facing = px >= rt.x ? 1 : -1;
+        }
+        if (rt.pauseTimer <= 0) {
+          rt.strideTimer = 1.6 + Math.random() * 2.2;
+          if (rt.x <= rt.minX + 10) rt.facing = 1;
+          else if (rt.x >= rt.maxX - 10) rt.facing = -1;
+          else rt.facing = Math.random() > 0.45 ? (rt.facing === 1 ? -1 : 1) : rt.facing;
+        }
+      } else {
+        const speed = 38;
+        const targetVx = rt.facing * speed;
+        rt.vx += (targetVx - rt.vx) * Math.min(1, dt * 4.5);
+        rt.x += rt.vx * dt;
+        rt.walkPhase += Math.abs(rt.vx) * dt * 0.14;
+        rt.strideTimer -= dt;
+        if (rt.x <= rt.minX) {
+          rt.x = rt.minX;
+          rt.pauseTimer = 0.9 + Math.random() * 1.3;
+        } else if (rt.x >= rt.maxX) {
+          rt.x = rt.maxX;
+          rt.pauseTimer = 0.9 + Math.random() * 1.3;
+        } else if (rt.strideTimer <= 0) {
+          rt.pauseTimer = 0.7 + Math.random() * 1.4;
+        }
+      }
+      o.x = rt.x - o.w / 2;
+    }
+  }
+
+  private updateObjects(interactJust: boolean, frostLevel: number): string | null {
     const p = this.player;
     let prompt: string | null = null;
 
@@ -1044,7 +1146,20 @@ export class Game {
 
       if (!near) continue;
 
-      if (o.kind === "puzzle" && !o.solved) {
+      if (o.kind === "barrel" && this.run.oil > 0 && (frostLevel > 0 || p.energy < 88 || this.warmOilTimer < 4)) {
+        prompt = "روغن‌کاریِ گرمِ مفاصل";
+        if (interactJust) {
+          this.run.oil -= 1;
+          this.warmOilTimer = 24;
+          p.energy = 100;
+          this.run.score += 100;
+          sfx.oil();
+          this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, "#ffb347", 18, 150);
+          this.cb.toast("روغنِ گرم مفاصلت را روان کرد و تپش پر شد!");
+          this.saveNow();
+          this.pushHud(true);
+        }
+      } else if (o.kind === "puzzle" && !o.solved) {
         prompt = `گشودنِ «${o.label ?? "قفل"}»`;
         if (interactJust) {
           this.cb.interact(o);
@@ -1074,11 +1189,13 @@ export class Game {
           if (this.run.oil > 0) {
             this.run.oil -= 1;
             o.activated = true;
-            this.run.score += 175;
+            this.run.score += 200;
+            p.energy = Math.min(100, p.energy + 35);
+            this.warmOilTimer = Math.max(this.warmOilTimer, 18);
             this.hitstop = 0.04;
             sfx.gear();
-            this.spawnBurst(o.x + o.w / 2, o.y + o.h / 2, "#ffd27a", 20, 170);
-            this.cb.toast("رباتِ خورشیدی گرم شد و بیدار گشت!");
+            this.spawnBurst(o.x + o.w / 2, o.y + o.h / 2, "#ffd27a", 22, 175);
+            this.cb.toast("با ۱ قطره روغن رباتِ خورشیدی بیدار شد و مفاصلت گرم گشت!");
             this.saveNow();
             this.pushHud(true);
           } else {
@@ -1880,24 +1997,33 @@ export class Game {
       const awakeSprite = isImgOk(this.assets.solarRobotAwake) ? this.assets.solarRobotAwake : this.assets.citizenAwake;
       const sleepSprite = isImgOk(this.assets.solarRobotSleep) ? this.assets.solarRobotSleep : this.assets.citizenSleep;
       const sprite = awake ? awakeSprite : sleepSprite;
-      const bounce = awake ? Math.abs(Math.sin(this.elapsed * 4 + o.x)) * 5 : 0;
+      const rt = this.citizensRt.get(o.id);
+      const isMoving = awake && rt && Math.abs(rt.vx) > 5;
+      const strideLift = isMoving && rt ? Math.abs(Math.sin(rt.walkPhase * 2)) * 2.4 : 0;
+      const bodyLean = isMoving && rt ? Math.sin(rt.walkPhase * 2) * 0.035 * rt.facing : 0;
+      const breath = awake && !isMoving ? Math.sin(this.elapsed * 2.2 + o.x * 0.02) * 0.015 : 0;
+      const drawX = rt ? rt.x : cx;
       if (awake) {
-        this.drawGlow(ctx, this.glowAmber, cx, by - 30 - bounce, 46, 0.65);
+        this.drawGlow(ctx, this.glowAmber, drawX, by - 30 - strideLift, 44, 0.6);
+      }
+      ctx.save();
+      ctx.translate(drawX, by - strideLift + 2);
+      if (awake && rt) {
+        ctx.scale(rt.facing, 1 + breath);
+        ctx.rotate(bodyLean);
       }
       if (isImgOk(sprite)) {
         const aspect = sprite.naturalWidth / sprite.naturalHeight;
         const dh = 66;
         const dw = dh * aspect;
-        ctx.drawImage(sprite, cx - dw / 2, by - dh - bounce + 2, dw, dh);
+        ctx.drawImage(sprite, -dw / 2, -dh, dw, dh);
       } else {
-        ctx.save();
-        ctx.translate(cx, by);
         ctx.fillStyle = awake ? "#9b6b3e" : "#2f384f";
-        ctx.fillRect(-13, -40 - bounce, 26, 30);
+        ctx.fillRect(-13, -40, 26, 30);
         ctx.fillStyle = awake ? "#c98f3a" : "#3f4c68";
-        ctx.fillRect(-10, -54 - bounce, 20, 14);
-        ctx.restore();
+        ctx.fillRect(-10, -54, 20, 14);
       }
+      ctx.restore();
     } else if (o.kind === "exit") {
       const open = !o.requiresPuzzle || this.solvedIds.has(o.requiresPuzzle);
       if (open) {
@@ -2020,13 +2146,15 @@ export class Game {
           ctx.rotate(rt.rot);
           ctx.globalAlpha = 0.72;
         } else {
-          if (rt.telegraphing > 0) {
+          const tdx = this.player.x + 14 - rt.x;
+          const tdy = this.player.y + 20 - rt.y;
+          if (rt.telegraphing > 0 && tdy >= 0) {
             ctx.strokeStyle = "rgba(255, 106, 74, 0.8)";
             ctx.lineWidth = 2;
             ctx.setLineDash([6, 4]);
             ctx.beginPath();
             ctx.moveTo(0, 8);
-            ctx.lineTo(this.player.x + 14 - rt.x, this.player.y + 20 - rt.y);
+            ctx.lineTo(tdx, tdy);
             ctx.stroke();
             ctx.setLineDash([]);
           }
@@ -2103,7 +2231,14 @@ export class Game {
       ctx.ellipse(cx, by + 1, 16, 4.5, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    this.drawGlow(ctx, this.glowAmber, cx, by - 24, 58, p.energy < 25 ? 0.35 : 0.52);
+    const mobility = this.mode === "play" ? getChapterMobility(this.chIdx, this.warmOilTimer > 0) : null;
+    if (mobility && mobility.frostLevel > 0) {
+      this.drawGlow(ctx, this.glowFrost, cx, by - 26, 48, 0.36 * mobility.frostLevel);
+    } else if (this.warmOilTimer > 0) {
+      this.drawGlow(ctx, this.glowAmber, cx, by - 26, 62, 0.65);
+    } else {
+      this.drawGlow(ctx, this.glowAmber, cx, by - 24, 58, p.energy < 25 ? 0.35 : 0.52);
+    }
 
     // Select 17-frame state sprite
     const hFrames = this.assets.hero;
@@ -2127,10 +2262,14 @@ export class Game {
     ctx.scale(p.sx * p.facing, p.sy);
 
     if (isImgOk(frame)) {
+      if (mobility && mobility.frostLevel > 0) {
+        ctx.filter = `saturate(${(1 - mobility.frostLevel * 0.32).toFixed(2)}) brightness(${(0.92 - mobility.frostLevel * 0.06).toFixed(2)})`;
+      }
       // Standardized 176x176 padded frame with feet anchored ~8px from bottom
       const drawSize = 66;
       const footOffset = (8 / 176) * drawSize;
       ctx.drawImage(frame, -drawSize / 2, -drawSize + footOffset + 1, drawSize, drawSize);
+      ctx.filter = "none";
     } else {
       ctx.fillStyle = p.hitFlash > 0 ? "#ffffff" : "#c98f3a";
       ctx.beginPath();
@@ -2166,28 +2305,35 @@ export class Game {
       ctx.restore();
     }
 
-    // 2. Varied awakened robots marching/rejoicing across the sunlit terrace (pure image sprites)
+    // 2. Varied awakened robots walking naturally onto the sunlit terrace (pure image sprites)
     const wakeProgress = Math.max(0, Math.min(1, (t - 4.2) / 5.5));
     if (wakeProgress > 0) {
+      const eased = wakeProgress * wakeProgress * (3 - 2 * wakeProgress);
       const botSprites = [
         isImgOk(this.assets.solarRobotAwake) ? this.assets.solarRobotAwake : this.assets.citizenAwake,
         isImgOk(this.assets.endingRobotAlt) ? this.assets.endingRobotAlt : this.assets.citizenAwake,
         this.assets.citizenAwake,
       ];
       const parade = [
-        { x0: 2350, x1: 2740, sprite: botSprites[0], speed: 1.0, phase: 0.2 },
-        { x0: 2440, x1: 2805, sprite: botSprites[1], speed: 0.85, phase: 1.5 },
-        { x0: 2260, x1: 2630, sprite: botSprites[2], speed: 1.15, phase: 2.4 },
+        { x0: 2350, x1: 2740, sprite: botSprites[0], speed: 0.95, phase: 0.2 },
+        { x0: 2440, x1: 2805, sprite: botSprites[1], speed: 0.8, phase: 1.5 },
+        { x0: 2260, x1: 2630, sprite: botSprites[2], speed: 1.05, phase: 2.4 },
       ];
       parade.forEach((b, i) => {
         if (!isImgOk(b.sprite)) return;
-        const bx = b.x0 + (b.x1 - b.x0) * wakeProgress;
-        const hop = Math.abs(Math.sin(t * 4.5 * b.speed + b.phase)) * 6;
+        const bx = b.x0 + (b.x1 - b.x0) * eased;
+        const walking = wakeProgress < 0.98;
+        const stride = walking ? Math.abs(Math.sin(t * 4.2 * b.speed + b.phase)) * 2.2 : 0;
+        const lean = walking ? Math.sin(t * 4.2 * b.speed + b.phase) * 0.03 : 0;
         const aspect = b.sprite.naturalWidth / b.sprite.naturalHeight;
         const dh = 64 - i * 3;
         const dw = dh * aspect;
         this.drawGlow(ctx, this.glowAmber, bx, deckY - 30, 42, 0.55 * wakeProgress);
-        ctx.drawImage(b.sprite, bx - dw / 2, deckY - dh - hop + 2, dw, dh);
+        ctx.save();
+        ctx.translate(bx, deckY - stride + 2);
+        ctx.rotate(lean);
+        ctx.drawImage(b.sprite, -dw / 2, -dh, dw, dh);
+        ctx.restore();
       });
     }
 
