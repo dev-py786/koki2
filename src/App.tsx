@@ -11,7 +11,7 @@ import {
 } from "./game/storage";
 import { PuzzleModal } from "./puzzles/Puzzles";
 
-type Screen = "menu" | "game" | "credits" | "howto";
+type Screen = "menu" | "game" | "credits";
 type Ending = null | "cine" | "menu" | "watch" | "credits";
 
 const CH_NAMES = LEVELS.map((f) => f().name);
@@ -354,9 +354,6 @@ export default function App() {
                     شروعِ تازه
                   </button>
                 )}
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setScreen("howto")}>
-                  راهنما
-                </button>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => setScreen("credits")}>
                   سازندگان
                 </button>
@@ -364,32 +361,8 @@ export default function App() {
             </div>
           </div>
 
-          <div className="text-[11px] sm:text-xs text-amber-100/65 text-center shrink-0">
-            کنترل لمسی: چپ و راست · بالا و پرش · تعامل
-          </div>
+          <span className="h-2 shrink-0" aria-hidden="true" />
         </div>
-      )}
-
-      {screen === "howto" && (
-        <Modal onClose={() => setScreen("menu")} title="راهنما">
-          <ul className="space-y-2.5 text-xs sm:text-sm leading-6 text-amber-50/90">
-            <li>
-              <b className="text-amber-200">تپش (انرژی کوک):</b> هر حرکت و پرش از کوکِ تو کم می‌کند. ایستادن آرام تپش را برمی‌گرداند و کنارِ <b>بشکهٔ گرم</b> یا <b>چرخ‌دندهٔ ذخیره</b> تند پر می‌شود.
-            </li>
-            <li>
-              <b className="text-amber-200">روغن:</b> قطره‌های روغن را بردار و برای آزاد کردنِ چرخ‌دنده‌های خشک، بیدار کردنِ ربات‌های یخ‌زده و گرم کردنِ مفاصل کنار بشکه به کار ببر. داشتنِ ۲ روغن هنگام خاموشیِ تپش جانت را نجات می‌دهد.
-            </li>
-            <li>
-              <b className="text-amber-200">پرنده‌های یخی:</b> اگر از بالا روی آن‌ها بپری خاموش می‌شوند و به بالا جهش می‌کنی.
-            </li>
-            <li>
-              <b className="text-violet-200">پاره‌های خاطره:</b> پس از گشودنِ قفلِ اصلی هر فصل ظاهر می‌شوند و برای چرخاندنِ کلیدِ خورشید لازم‌اند.
-            </li>
-            <li>
-              <b className="text-amber-200">کنترل بازی:</b> در سمت چپ برای حرکت به چپ و راست، و در سمت راست دکمهٔ بالا و پرش (همراه با بالارفتن از نردبان) و دکمهٔ تعامل (هنگام نزدیک شدن به دستگاه‌ها فعال می‌شود) قرار دارند.
-            </li>
-          </ul>
-        </Modal>
       )}
 
       {(screen === "credits" || ending === "credits") && (
@@ -566,22 +539,12 @@ export default function App() {
 
       {paused && playing && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-3 sm:p-4">
-          <div className="panel pop p-3.5 sm:p-6 w-full max-w-sm max-h-[94dvh] overflow-y-auto text-center">
+          <div className="panel pop p-4 sm:p-6 w-full max-w-sm max-h-[94dvh] overflow-y-auto text-center">
             <h2 className="text-xl sm:text-3xl font-black text-amber-100 mb-0.5">توقف</h2>
-            <p className="text-amber-200/70 text-xs sm:text-sm mb-2.5 sm:mb-4">چرخ‌ها لحظه‌ای نفس می‌کشند.</p>
-            <div className="flex flex-col gap-1.5 sm:gap-2.5">
+            <p className="text-amber-200/70 text-xs sm:text-sm mb-3 sm:mb-4">چرخ‌ها لحظه‌ای نفس می‌کشند.</p>
+            <div className="flex flex-col gap-2 sm:gap-2.5">
               <button type="button" className="btn py-2 sm:py-3 text-sm sm:text-base" onClick={() => setPaused(false)}>
                 ادامه
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost py-2 sm:py-3 text-sm sm:text-base flex items-center justify-center gap-2"
-                onClick={toggleMute}
-              >
-                <span className="w-5 h-5 sm:w-6 sm:h-6 inline-flex shrink-0">
-                  <SoundIcon muted={muted} />
-                </span>
-                <span>{muted ? "صدا: خاموش" : "صدا: روشن"}</span>
               </button>
               <button
                 type="button"
@@ -596,9 +559,24 @@ export default function App() {
               <button type="button" className="btn btn-ghost py-2 sm:py-3 text-sm sm:text-base" onClick={restartChapter}>
                 شروعِ دوبارهٔ فصل
               </button>
-              <button type="button" className="btn btn-ghost py-2 sm:py-3 text-sm sm:text-base" onClick={toMenu}>
-                منوی اصلی
-              </button>
+              <div className="flex items-center justify-center gap-5 pt-2">
+                <button
+                  type="button"
+                  onClick={toggleMute}
+                  aria-label={muted ? "روشن کردن صدا" : "خاموش کردن صدا"}
+                  className="touch-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full cursor-pointer"
+                >
+                  <SoundIcon muted={muted} />
+                </button>
+                <button
+                  type="button"
+                  onClick={toMenu}
+                  aria-label="منوی اصلی"
+                  className="touch-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full cursor-pointer"
+                >
+                  <HomeMedallionIcon />
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -798,6 +776,17 @@ function SoundIcon({ muted }: { muted: boolean }) {
         />
       )}
     </span>
+  );
+}
+
+function HomeMedallionIcon() {
+  return (
+    <img
+      src="/sprites/touch_home.png"
+      alt=""
+      aria-hidden="true"
+      className="w-full h-full object-contain pointer-events-none"
+    />
   );
 }
 
