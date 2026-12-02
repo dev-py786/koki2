@@ -345,6 +345,26 @@ export class Game {
     this.loadLevel(0, true);
   }
 
+  public previewEnding(): void {
+    this.run = { chapter: 5, score: 4250, oil: 4, lives: 3, memories: [1, 2, 3, 4] };
+    this.loadLevel(5, false);
+    const keyObj = this.level.objects.find((o) => o.kind === "sunKey");
+    if (keyObj) keyObj.collected = true;
+    this.player.x = 3482;
+    this.player.y = 255 - this.player.h;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.facing = 1;
+    this.mode = "ending";
+    this.endingT = 0;
+    this.paused = false;
+    this.cam.x = Math.max(0, Math.min(this.level.width - this.viewW, 3560 - this.viewW * 0.5));
+    this.cam.y = Math.max(0, Math.min(this.level.height - this.viewH, 255 - this.viewH * 0.72));
+    this.needsRender = true;
+    this.pushHud(true);
+    this.cb.ending();
+  }
+
   public newGame(): void {
     this.run = { chapter: 0, score: 0, oil: 0, lives: 3, memories: [] };
     this.mode = "play";
@@ -524,8 +544,10 @@ export class Game {
       this.elapsed += dt;
       this.endingT += dt;
       this.updateAmbientParticles(dt);
-      this.cam.x = Math.max(0, this.level.width - this.viewW);
-      this.cam.y = Math.max(0, 60 - Math.min(1, this.endingT / 7) * 60);
+      const targetEx = Math.max(0, Math.min(this.level.width - this.viewW, 3560 - this.viewW * 0.5));
+      const targetEy = Math.max(0, Math.min(this.level.height - this.viewH, 255 - this.viewH * 0.72));
+      this.cam.x += (targetEx - this.cam.x) * Math.min(1, dt * 3.5);
+      this.cam.y += (targetEy - this.cam.y) * Math.min(1, dt * 3.5);
       this.needsRender = true;
     } else if (!this.paused) {
       this.elapsed += dt;
@@ -959,17 +981,14 @@ export class Game {
           const under = Math.abs(p.x + p.w / 2 - h.x) < 42 && p.y > h.y && p.y < h.y + h.dropDist;
           if (under) {
             rt.state = "shaking";
-            rt.timer = 0.45;
+            rt.timer = 0.24;
             sfx.tick();
           }
         } else if (rt.state === "shaking") {
           rt.timer -= dt;
-          if (Math.random() < dt * 20) {
-            this.spawnParticle(h.x + (Math.random() - 0.5) * 12, h.y + 24, (Math.random() - 0.5) * 25, 40, 0.4, 3, "#bff0ff", 320);
-          }
           if (rt.timer <= 0) {
             rt.state = "falling";
-            rt.vy = 60;
+            rt.vy = 110;
           }
         } else if (rt.state === "falling") {
           rt.vy += 980 * dt;
@@ -1239,15 +1258,15 @@ export class Game {
           }
           o.collected = true;
           this.run.score += 1000;
-          this.player.x = 2845;
-          this.player.y = 390 - this.player.h;
+          this.player.x = 3482;
+          this.player.y = 255 - this.player.h;
           this.player.vx = 0;
           this.player.vy = 0;
           this.player.facing = 1;
           this.mode = "ending";
           this.endingT = 0;
           sfx.sunrise();
-          this.spawnBurst(o.x + o.w / 2, o.y + o.h / 2, "#ffd27a", 45, 260);
+          this.spawnBurst(3560, 205, "#ffd27a", 45, 260);
           this.cb.ending();
         }
       }
@@ -1429,6 +1448,11 @@ export class Game {
       this.drawRailing(ctx, pl);
     }
 
+    // 5c. Overhead Sun Rail, Giant Screw & Mechanical Sun (Chapter 6 summit & Ending)
+    if (this.chIdx === 5) {
+      this.drawSunRailSystem(ctx);
+    }
+
     // 6. Spring pads
     for (const sp of this.level.springs) {
       this.drawGlow(ctx, this.glowAmber, sp.x + sp.w / 2, sp.y, 34, 0.45);
@@ -1445,17 +1469,19 @@ export class Game {
       }
     }
 
-    // 7. Objects (Barrels, Save Gears, Oils, Dry Gears, Puzzles, Memories, Citizens, Exit, Sun Key)
+    // 7. Objects (Barrels, Save Gears, Oils, Dry Gears, Puzzles, Memories, Exit, Sun Key)
     for (const o of this.level.objects) {
       if (o.collected) continue;
       if (o.requiresPuzzle && !this.solvedIds.has(o.requiresPuzzle) && o.kind !== "citizen" && o.kind !== "exit") continue;
       this.drawObject(ctx, o);
     }
 
-    // 8. Hazards & Frost Bolts
-    this.renderHazards(ctx);
+    // 8. Hazards & Frost Bolts (hidden during peaceful ending finale)
+    if (this.mode !== "ending") {
+      this.renderHazards(ctx);
+    }
 
-    // 9. Player & Ending Visual Storytelling (100% Image-based)
+    // 9. Player & Ending Visual Storytelling
     if (this.mode === "ending") {
       this.drawEndingFinale(ctx);
     } else {
@@ -1547,17 +1573,17 @@ export class Game {
       this.drawSeamlessParallaxBg(ctx, chImg, w, h, this.cam.x * 0.16, 0.94);
     }
 
+    const thawMix = this.mode === "ending" ? Math.max(0, Math.min(1, (this.endingT - 4.0) / 5.2)) : 0;
     if (dawnMix > 0 && isImgOk(this.assets.endingSunrise)) {
       ctx.save();
-      ctx.globalAlpha = dawnMix;
+      ctx.globalAlpha = dawnMix * (1 - thawMix) * 0.35;
       this.drawCoverImage(ctx, this.assets.endingSunrise, w, h, 0, 1.02);
       ctx.restore();
     }
 
-    const thawMix = Math.max(0, Math.min(1, (dawnMix - 0.35) / 0.65));
     if (thawMix > 0 && isImgOk(this.assets.endingThawedCity)) {
       ctx.save();
-      ctx.globalAlpha = thawMix * 0.92;
+      ctx.globalAlpha = thawMix * 0.98;
       this.drawCoverImage(ctx, this.assets.endingThawedCity, w, h, 0, 1.02);
       ctx.restore();
     }
@@ -1565,8 +1591,8 @@ export class Game {
     // Subtle atmospheric contrast scrim so playable platforms, traps & protagonist pop cleanly
     const scrim = ctx.createLinearGradient(0, 0, 0, h);
     if (dawnMix > 0.3) {
-      scrim.addColorStop(0, "rgba(18, 12, 24, 0.15)");
-      scrim.addColorStop(1, "rgba(28, 16, 12, 0.25)");
+      scrim.addColorStop(0, "rgba(18, 12, 24, 0.14)");
+      scrim.addColorStop(1, "rgba(28, 16, 12, 0.24)");
     } else {
       scrim.addColorStop(0, "rgba(6, 9, 19, 0.28)");
       scrim.addColorStop(0.55, "rgba(8, 11, 22, 0.36)");
@@ -1575,24 +1601,25 @@ export class Game {
     ctx.fillStyle = scrim;
     ctx.fillRect(0, 0, w, h);
 
-    // Sun orb in deep background (image sprite only)
-    const sunY = this.mode === "ending" ? h * (0.46 - Math.min(1, this.endingT / 9) * 0.22) : h * 0.24;
-    const sunX = w * 0.78 - this.cam.x * 0.03;
-    const sunSpin = this.mode === "ending" ? t * 0.45 : this.solvedIds.has(this.level.mainPuzzleId as string) ? t * 0.14 : 0;
-    const sunSprite = isImgOk(this.assets.endingSunOrb)
-      ? this.assets.endingSunOrb
-      : this.assets.sunKey;
+    // Background distant sun orb ONLY in earlier chapters (Ch6 puts the real Sun on the Sun Rail)
+    if (this.chIdx !== 5 && this.mode !== "ending") {
+      const sunY = h * 0.24;
+      const sunX = w * 0.78 - this.cam.x * 0.03;
+      const sunSpin = this.solvedIds.has(this.level.mainPuzzleId as string) ? t * 0.14 : 0;
+      const sunSprite = isImgOk(this.assets.endingSunOrb)
+        ? this.assets.endingSunOrb
+        : this.assets.sunKey;
 
-    ctx.save();
-    ctx.translate(sunX, sunY);
-    this.drawGlow(ctx, this.glowAmber, 0, 0, this.mode === "ending" ? 260 : 120, this.mode === "ending" ? 0.96 : 0.24);
-    if (isImgOk(sunSprite)) {
-      ctx.globalAlpha = this.mode === "ending" ? 0.45 + dawnMix * 0.55 : 0.28;
-      ctx.rotate(sunSpin);
-      const sz = this.mode === "ending" ? 132 + dawnMix * 44 : 88;
-      ctx.drawImage(sunSprite, -sz / 2, -sz / 2, sz, sz);
+      ctx.save();
+      ctx.translate(sunX, sunY);
+      this.drawGlow(ctx, this.glowAmber, 0, 0, 120, 0.24);
+      if (isImgOk(sunSprite)) {
+        ctx.globalAlpha = 0.28;
+        ctx.rotate(sunSpin);
+        ctx.drawImage(sunSprite, -44, -44, 88, 88);
+      }
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   private drawGearShape(
@@ -2045,13 +2072,16 @@ export class Game {
         ctx.stroke();
       }
     } else if (o.kind === "sunKey") {
+      // Wind-up key seated right inside the Giant Screw socket below the Sun Rail
+      const socketX = 3560;
+      const socketY = 205 + bob * 0.35;
       ctx.save();
-      ctx.translate(cx, cy + bob);
-      this.drawGlow(ctx, this.glowAmber, 0, 0, 92, 0.95);
-      ctx.rotate(Math.sin(this.elapsed * 1.6) * 0.08);
+      ctx.translate(socketX, socketY);
+      this.drawGlow(ctx, this.glowAmber, 0, 0, 88, 0.92);
+      ctx.rotate(Math.sin(this.elapsed * 1.4) * 0.07);
       if (isImgOk(this.assets.sunKey)) {
         const aspect = this.assets.sunKey.naturalWidth / this.assets.sunKey.naturalHeight;
-        const dh = 74;
+        const dh = 72;
         const dw = dh * aspect;
         ctx.drawImage(this.assets.sunKey, -dw / 2, -dh / 2, dw, dh);
       } else {
@@ -2174,20 +2204,20 @@ export class Game {
         }
         ctx.restore();
       } else if (h.kind === "icicle") {
+        // Icicles remain completely hidden above until they actually start falling
         const rt = this.iciclesRt.get(idx);
-        if (!rt || rt.state === "cooldown") return;
-        const shake = rt.state === "shaking" ? Math.sin(this.elapsed * 55) * 3 : 0;
+        if (!rt || rt.state !== "falling") return;
         if (isImgOk(this.assets.icicle)) {
           const aspect = this.assets.icicle.naturalWidth / this.assets.icicle.naturalHeight;
           const dh = 46;
           const dw = dh * aspect;
-          ctx.drawImage(this.assets.icicle, h.x - dw / 2 + shake, rt.y - 4, dw, dh);
+          ctx.drawImage(this.assets.icicle, h.x - dw / 2, rt.y - 4, dw, dh);
         } else {
           ctx.fillStyle = "#bff0ff";
           ctx.beginPath();
-          ctx.moveTo(h.x - 9 + shake, rt.y);
-          ctx.lineTo(h.x + 9 + shake, rt.y);
-          ctx.lineTo(h.x + shake, rt.y + 30);
+          ctx.moveTo(h.x - 9, rt.y);
+          ctx.lineTo(h.x + 9, rt.y);
+          ctx.lineTo(h.x, rt.y + 30);
           ctx.closePath();
           ctx.fill();
         }
@@ -2285,69 +2315,369 @@ export class Game {
     ctx.globalAlpha = 1;
   }
 
+  private computeEndingSunRailProgress(): {
+    progress: number;
+    strainJitter: number;
+    screwSpin: number;
+    sunSpin: number;
+    glow: number;
+  } {
+    if (this.mode !== "ending") {
+      return { progress: 0, strainJitter: 0, screwSpin: 0, sunSpin: 0, glow: 0 };
+    }
+    const t = this.endingT;
+    // 0..2.2s: Giant Screw crank turns heavily; 2.2..5.0s: Frozen Sun carriage stutters forward slowly; 5.0..17.5s: Heavy roll along rail
+    const screwRamp = Math.min(1, t / 2.2);
+    const screwSpin = t * (1.8 + 1.6 * screwRamp);
+
+    if (t < 2.2) {
+      return {
+        progress: 0,
+        strainJitter: Math.sin(t * 28) * 1.4 * screwRamp,
+        screwSpin,
+        sunSpin: Math.sin(t * 14) * 0.03 * screwRamp,
+        glow: 0.15 + screwRamp * 0.2,
+      };
+    }
+    if (t < 5.0) {
+      const u = (t - 2.2) / 2.8;
+      // Heavy lurching crawl breaking free from ice
+      const stutter = Math.sin(u * Math.PI * 5) * (1 - u) * 0.008;
+      const crawl = 0.055 * (u * u) + stutter;
+      return {
+        progress: Math.max(0, crawl),
+        strainJitter: Math.sin(t * 36) * (1 - u * 0.6) * 2.2,
+        screwSpin,
+        sunSpin: u * 0.35,
+        glow: 0.35 + u * 0.25,
+      };
+    }
+    const u = Math.min(1, (t - 5.0) / 12.5);
+    const smoothRoll = 0.055 + 0.945 * (u * u * (2.1 - 1.1 * u));
+    return {
+      progress: Math.min(1, smoothRoll),
+      strainJitter: u < 0.25 ? Math.sin(t * 26) * (1 - u * 4) * 0.8 : 0,
+      screwSpin,
+      sunSpin: 0.35 + (t - 5.0) * 0.65,
+      glow: 0.6 + u * 0.4,
+    };
+  }
+
+  private drawSunRailSystem(ctx: CanvasRenderingContext2D): void {
+    const railY = 82;
+    const deckY = 255;
+    const screwX = 3560;
+    const railStartX = 2960;
+    const railEndX = 3900;
+
+    const motion = this.computeEndingSunRailProgress();
+    const sunX = 3280 + (3780 - 3280) * motion.progress + motion.strainJitter;
+
+    // 1. Massive Sun Rail Steel/Brass Dual-Track Bridge across the sky above Summit Terrace
+    ctx.save();
+    for (const sx of [3235, 3560, 3860]) {
+      const colGrad = ctx.createLinearGradient(sx - 10, 0, sx + 10, 0);
+      colGrad.addColorStop(0, "#1c120d");
+      colGrad.addColorStop(0.5, "#6b4826");
+      colGrad.addColorStop(1, "#1a100c");
+      ctx.fillStyle = colGrad;
+      ctx.fillRect(sx - 9, railY + 10, 18, deckY - railY - 10);
+      ctx.strokeStyle = "#b8823c";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(sx - 9, railY + 10, 18, deckY - railY - 10);
+    }
+
+    // Left track buffer stop & geared terminal
+    ctx.fillStyle = "#2b1c13";
+    ctx.beginPath();
+    ctx.roundRect(railStartX - 10, railY - 18, 22, 36, 4);
+    ctx.fill();
+    ctx.strokeStyle = "#d9a441";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Metallic I-beam Sun Rail track
+    const beamGrad = ctx.createLinearGradient(0, railY - 12, 0, railY + 12);
+    beamGrad.addColorStop(0, "#f2c36b");
+    beamGrad.addColorStop(0.25, "#7d5528");
+    beamGrad.addColorStop(0.75, "#3a2515");
+    beamGrad.addColorStop(1, "#b8823c");
+    ctx.fillStyle = beamGrad;
+    ctx.fillRect(railStartX, railY - 11, railEndX - railStartX, 22);
+    ctx.fillStyle = "#26180f";
+    for (let tx = railStartX + 18; tx < railEndX; tx += 36) {
+      ctx.fillRect(tx, railY - 6, 12, 12);
+    }
+
+    // Subtle frosted coating on rail that melts as the Sun rolls along it
+    const frostAlpha = Math.max(0, 1 - motion.progress * 1.4);
+    if (frostAlpha > 0.02) {
+      ctx.globalAlpha = frostAlpha * 0.65;
+      ctx.fillStyle = "#a8e1ff";
+      ctx.fillRect(railStartX, railY - 13, railEndX - railStartX, 3);
+      ctx.globalAlpha = 1;
+    }
+
+    // 2. Giant Mechanical Screw Pedestal directly underneath the Sun Rail (x = 3560)
+    const screwTopY = railY + 12;
+    const screwBotY = deckY;
+    const screwW = 38;
+    const screwH = screwBotY - screwTopY;
+
+    // Stepped bronze worm-gear housing mounted under the rail
+    const headGrad = ctx.createLinearGradient(screwX - 48, 0, screwX + 48, 0);
+    headGrad.addColorStop(0, "#24160e");
+    headGrad.addColorStop(0.5, "#6e4b26");
+    headGrad.addColorStop(1, "#24160e");
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.roundRect(screwX - 48, railY - 2, 96, 26, 6);
+    ctx.fill();
+    ctx.strokeStyle = "#ffd27a";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Massive bronze threaded screw shaft
+    const shaftGrad = ctx.createLinearGradient(screwX - screwW / 2, 0, screwX + screwW / 2, 0);
+    shaftGrad.addColorStop(0, "#402814");
+    shaftGrad.addColorStop(0.38, "#ecc06e");
+    shaftGrad.addColorStop(0.65, "#b37c36");
+    shaftGrad.addColorStop(1, "#321f10");
+    ctx.fillStyle = shaftGrad;
+    ctx.fillRect(screwX - screwW / 2, screwTopY, screwW, screwH);
+
+    // Animated diagonal helical screw threads
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(screwX - screwW / 2 - 4, screwTopY + 14, screwW + 8, screwH - 22);
+    ctx.clip();
+    const threadOffset = ((motion.screwSpin * 11) % 18 + 18) % 18;
+    ctx.strokeStyle = "#2b190d";
+    ctx.lineWidth = 5;
+    for (let ty = screwTopY - 20 + threadOffset; ty < screwBotY + 20; ty += 18) {
+      ctx.beginPath();
+      ctx.moveTo(screwX - screwW / 2 - 4, ty);
+      ctx.lineTo(screwX + screwW / 2 + 4, ty + 11);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255, 228, 165, 0.65)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(screwX - screwW / 2 - 4, ty + 3);
+      ctx.lineTo(screwX + screwW / 2 + 4, ty + 14);
+      ctx.stroke();
+      ctx.strokeStyle = "#2b190d";
+      ctx.lineWidth = 5;
+    }
+    ctx.restore();
+
+    // Base crank gearbox + flanking spur gears anchored to Summit Terrace
+    ctx.save();
+    ctx.translate(screwX - 42, screwBotY - 30);
+    ctx.rotate(motion.screwSpin * 0.65);
+    this.drawGearShape(ctx, 0, 0, 19, 9, 5, "#875728", "#ffd27a");
+    ctx.restore();
+    ctx.save();
+    ctx.translate(screwX + 42, screwBotY - 30);
+    ctx.rotate(-motion.screwSpin * 0.65);
+    this.drawGearShape(ctx, 0, 0, 19, 9, 5, "#875728", "#ffd27a");
+    ctx.restore();
+
+    // Sculpted bronze base collar with keyhole dial (no flat box!)
+    const collarGrad = ctx.createLinearGradient(screwX - 40, 0, screwX + 40, 0);
+    collarGrad.addColorStop(0, "#24160e");
+    collarGrad.addColorStop(0.5, "#6b4724");
+    collarGrad.addColorStop(1, "#1d120b");
+    ctx.fillStyle = collarGrad;
+    ctx.beginPath();
+    ctx.roundRect(screwX - 36, screwBotY - 52, 72, 52, [14, 14, 2, 2]);
+    ctx.fill();
+    ctx.strokeStyle = "#e6b45a";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Brass collar ring at junction of screw shaft & base pedestal
+    ctx.fillStyle = "#c98f3a";
+    ctx.beginPath();
+    ctx.roundRect(screwX - 28, screwBotY - 58, 56, 10, 4);
+    ctx.fill();
+    ctx.strokeStyle = "#ffe6b0";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 3. Heavy Mechanical Sun mounted ON TOP of the Sun Rail
+    const sunCenterY = railY - 42;
+    if (motion.glow > 0.05) {
+      this.drawGlow(ctx, this.glowAmber, sunX, sunCenterY, 120 + motion.glow * 165, 0.35 + motion.glow * 0.65);
+    } else {
+      this.drawGlow(ctx, this.glowFrost, sunX, sunCenterY, 85, 0.32);
+    }
+
+    // Rail carriage & dual rolling gear wheels riding flush on the top track
+    ctx.fillStyle = "#342216";
+    ctx.fillRect(sunX - 34, railY - 22, 68, 11);
+    for (const wx of [sunX - 24, sunX + 24]) {
+      ctx.save();
+      ctx.translate(wx, railY - 12);
+      ctx.rotate(motion.progress * 18);
+      this.drawGearShape(ctx, 0, 0, 9, 8, 3, "#a87032", "#ffe6b0");
+      ctx.restore();
+    }
+
+    // The Sun Orb itself bolted onto the moving rail carriage
+    const sunSprite = isImgOk(this.assets.endingSunOrb)
+      ? this.assets.endingSunOrb
+      : this.assets.sunKey;
+    const chill = this.mode !== "ending" ? 1 : this.endingT < 3.5 ? Math.max(0, 1 - (this.endingT - 1.5) / 2.2) : 0;
+    ctx.save();
+    ctx.translate(sunX, sunCenterY);
+    ctx.rotate(motion.sunSpin);
+    if (isImgOk(sunSprite)) {
+      const sz = 92;
+      ctx.globalAlpha = chill > 0.05 ? 0.72 + (1 - chill) * 0.28 : 1;
+      ctx.drawImage(sunSprite, -sz / 2, -sz / 2, sz, sz);
+    } else {
+      this.drawGearShape(ctx, 0, 0, 32, 12, 8, "#ffb347", "#fff0c2");
+    }
+    if (chill > 0.05) {
+      ctx.globalAlpha = chill * 0.42;
+      ctx.fillStyle = "#8bd5ff";
+      ctx.beginPath();
+      ctx.arc(0, 0, 36, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
   private drawEndingFinale(ctx: CanvasRenderingContext2D): void {
     const p = this.player;
     const t = this.endingT;
-    const deckY = 390; // Chapter 6 final summit terrace Y
+    const deckY = 255;
 
-    // 1. Turning sun key glowing warmly in the altar right next to the hero
+    // 1. Wind-up Key turning heavily inside the Giant Screw socket
     if (isImgOk(this.assets.sunKey)) {
-      const altarX = 2905;
-      const altarY = deckY - 38;
-      this.drawGlow(ctx, this.glowAmber, altarX, altarY, 100 + Math.min(1, t / 5) * 60, 0.95);
+      const screwX = 3560;
+      const screwKeyY = 212;
+      const spin = this.computeEndingSunRailProgress().screwSpin;
+      this.drawGlow(ctx, this.glowAmber, screwX, screwKeyY, 85 + Math.min(1, t / 4) * 55, 0.95);
       ctx.save();
-      ctx.translate(altarX, altarY);
-      ctx.rotate(Math.min(Math.PI * 2, t * 0.9));
+      ctx.translate(screwX, screwKeyY);
+      ctx.scale(Math.cos(spin) * 0.35 + 0.65, 1);
+      ctx.rotate(Math.sin(spin) * 0.22);
       const aspect = this.assets.sunKey.naturalWidth / this.assets.sunKey.naturalHeight;
-      const dh = 76;
+      const dh = 68;
       const dw = dh * aspect;
       ctx.drawImage(this.assets.sunKey, -dw / 2, -dh / 2, dw, dh);
       ctx.restore();
     }
 
-    // 2. Varied awakened robots walking naturally onto the sunlit terrace (pure image sprites)
-    const wakeProgress = Math.max(0, Math.min(1, (t - 4.2) / 5.5));
-    if (wakeProgress > 0) {
-      const eased = wakeProgress * wakeProgress * (3 - 2 * wakeProgress);
-      const botSprites = [
-        isImgOk(this.assets.solarRobotAwake) ? this.assets.solarRobotAwake : this.assets.citizenAwake,
-        isImgOk(this.assets.endingRobotAlt) ? this.assets.endingRobotAlt : this.assets.citizenAwake,
-        this.assets.citizenAwake,
+    // 2. Revealed City of Robots: clean brass balconies + lower City Plaza deck + 12 frozen robots thawing, solar panels gleaming
+    const cityFade = Math.max(0, Math.min(1, (t - 4.0) / 3.5));
+    if (cityFade > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = cityFade;
+      const balconies: Platform[] = [
+        { x: 3205, y: 170, w: 155, h: 18, kind: "brass" },
+        { x: 3655, y: 170, w: 225, h: 18, kind: "brass" },
+        { x: 3260, y: 420, w: 590, h: 24, kind: "brass" },
       ];
-      const parade = [
-        { x0: 2350, x1: 2740, sprite: botSprites[0], speed: 0.95, phase: 0.2 },
-        { x0: 2440, x1: 2805, sprite: botSprites[1], speed: 0.8, phase: 1.5 },
-        { x0: 2260, x1: 2630, sprite: botSprites[2], speed: 1.05, phase: 2.4 },
-      ];
-      parade.forEach((b, i) => {
-        if (!isImgOk(b.sprite)) return;
-        const bx = b.x0 + (b.x1 - b.x0) * eased;
-        const walking = wakeProgress < 0.98;
-        const stride = walking ? Math.abs(Math.sin(t * 4.2 * b.speed + b.phase)) * 2.2 : 0;
-        const lean = walking ? Math.sin(t * 4.2 * b.speed + b.phase) * 0.03 : 0;
-        const aspect = b.sprite.naturalWidth / b.sprite.naturalHeight;
-        const dh = 64 - i * 3;
+      for (const bl of balconies) {
+        this.drawPlatform(ctx, bl);
+      }
+      ctx.restore();
+    }
+
+    const awakePrimary = isImgOk(this.assets.solarRobotAwake) ? this.assets.solarRobotAwake : this.assets.citizenAwake;
+    const sleepPrimary = isImgOk(this.assets.solarRobotSleep) ? this.assets.solarRobotSleep : this.assets.citizenSleep;
+    const awakeAlt = isImgOk(this.assets.endingRobotAlt) ? this.assets.endingRobotAlt : awakePrimary;
+
+    // 12 robots across upper balconies (y=170), Summit Terrace (y=255), and lower City Plaza (y=420)
+    const citizens: Array<{
+      baseX: number;
+      y: number;
+      scale: number;
+      meltAt: number;
+      phase: number;
+      alt: boolean;
+      range: number;
+    }> = [
+      // Upper City balconies (y=170)
+      { baseX: 3245, y: 170, scale: 0.64, meltAt: 5.4, phase: 0.4, alt: true, range: 18 },
+      { baseX: 3320, y: 170, scale: 0.64, meltAt: 6.2, phase: 1.7, alt: false, range: 16 },
+      { baseX: 3705, y: 170, scale: 0.66, meltAt: 7.3, phase: 0.9, alt: true, range: 22 },
+      { baseX: 3790, y: 170, scale: 0.64, meltAt: 8.2, phase: 3.1, alt: false, range: 20 },
+      // Summit Terrace (y=255, spaced clearly outside screwX ± 70)
+      { baseX: 3270, y: deckY, scale: 0.94, meltAt: 5.8, phase: 1.1, alt: false, range: 26 },
+      { baseX: 3365, y: deckY, scale: 0.96, meltAt: 6.8, phase: 2.8, alt: true, range: 24 },
+      { baseX: 3665, y: deckY, scale: 0.98, meltAt: 7.7, phase: 0.3, alt: false, range: 28 },
+      { baseX: 3765, y: deckY, scale: 0.95, meltAt: 8.6, phase: 1.9, alt: true, range: 24 },
+      { baseX: 3850, y: deckY, scale: 0.92, meltAt: 9.4, phase: 3.6, alt: false, range: 20 },
+      // Lower City of Robots Plaza (y=420)
+      { baseX: 3330, y: 420, scale: 0.88, meltAt: 6.5, phase: 2.2, alt: true, range: 28 },
+      { baseX: 3530, y: 420, scale: 0.9, meltAt: 7.9, phase: 0.7, alt: false, range: 30 },
+      { baseX: 3730, y: 420, scale: 0.88, meltAt: 9.1, phase: 3.3, alt: true, range: 28 },
+    ];
+
+    if (cityFade > 0.02) {
+      citizens.forEach((c) => {
+        const thawLocal = Math.max(0, Math.min(1, (t - c.meltAt) / 1.4));
+        const awake = t >= c.meltAt + 0.9;
+        const sprite = awake ? (c.alt ? awakeAlt : awakePrimary) : sleepPrimary;
+        if (!isImgOk(sprite)) return;
+
+        // Natural bewildered motion once thawed: tentative step -> pause -> curious glance left/right -> pause
+        const activeT = Math.max(0, t - (c.meltAt + 1.1));
+        const cycle = activeT * 0.72 + c.phase;
+        const slowWave = Math.sin(cycle);
+        const stepOffset = awake ? Math.tanh(slowWave * 1.4) * c.range * 0.55 : 0;
+        const stepSpeed = awake ? Math.abs(Math.cos(cycle)) : 0;
+        const isStepping = awake && stepSpeed > 0.45 && Math.sin(cycle * 0.5) > -0.2;
+        const facing: 1 | -1 = Math.sin(cycle * 1.35 + c.phase) >= 0 ? 1 : -1;
+        const stride = isStepping ? Math.abs(Math.sin(activeT * 5.2 + c.phase)) * 2.1 * c.scale : 0;
+        const curiousTilt = awake ? Math.sin(activeT * 1.6 + c.phase) * 0.045 : 0;
+
+        const bx = c.baseX + stepOffset;
+        const aspect = sprite.naturalWidth / sprite.naturalHeight;
+        const dh = 64 * c.scale;
         const dw = dh * aspect;
-        this.drawGlow(ctx, this.glowAmber, bx, deckY - 30, 42, 0.55 * wakeProgress);
+
         ctx.save();
-        ctx.translate(bx, deckY - stride + 2);
-        ctx.rotate(lean);
-        ctx.drawImage(b.sprite, -dw / 2, -dh, dw, dh);
+        ctx.globalAlpha = cityFade;
+
+        // Solar panel golden gleam peak during & right after thawing
+        if (thawLocal > 0.15) {
+          const glintPulse = thawLocal < 1 ? Math.sin(thawLocal * Math.PI) : 0.45 + 0.25 * Math.sin(t * 2.8 + c.phase);
+          this.drawGlow(ctx, this.glowAmber, bx, c.y - dh * 0.58, 36 * c.scale, Math.min(0.95, 0.38 + glintPulse * 0.55));
+        }
+
+        ctx.translate(bx, c.y - stride + 2);
+        ctx.scale(facing, 1);
+        ctx.rotate(curiousTilt);
+        ctx.drawImage(sprite, -dw / 2, -dh, dw, dh);
+
+        // Sparkling glint star right on the shoulder solar panel when waking
+        if (thawLocal > 0.25 && thawLocal < 1) {
+          const sparkAlpha = Math.sin(thawLocal * Math.PI);
+          ctx.fillStyle = `rgba(255, 240, 170, ${(sparkAlpha * 0.95).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(-dw * 0.22, -dh * 0.65, 5.5 * c.scale * sparkAlpha, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
         ctx.restore();
       });
     }
 
-    // 3. Hero winding down slowly & resting peacefully once the sun lights up
+    // 3. Hero resting peacefully next to the Giant Screw once the City of Robots wakes up
     const cx = p.x + p.w / 2;
     const by = p.y + p.h;
-    const windDown = Math.max(0, Math.min(1, (t - 6.0) / 4.5));
-    const heartAlpha = Math.max(0.08, 0.72 * (1 - windDown * 0.88));
+    const windDown = Math.max(0, Math.min(1, (t - 10.5) / 4.2));
+    const heartAlpha = Math.max(0.08, 0.75 * (1 - windDown * 0.88));
     this.drawGlow(ctx, this.glowAmber, cx, by - 20, 56, heartAlpha);
 
     ctx.save();
     ctx.translate(cx, by);
-    if (windDown < 0.75) {
-      // Standing quietly watching dawn, subtly slowing breath
+    if (windDown < 0.78) {
       const breath = 1 - windDown * 0.08 + Math.sin(t * (3.5 - windDown * 2.5)) * 0.02;
       ctx.scale(p.facing, breath);
       const standFrame = this.assets.hero.idle[Math.floor(t * (3 - windDown * 2)) % this.assets.hero.idle.length];
@@ -2363,7 +2693,6 @@ export class Game {
       ctx.scale(p.facing, 1);
       ctx.drawImage(this.assets.heroRest, -dw / 2, -dh + 4, dw, dh);
     } else {
-      // Resting/powered-down fallback pose resting gently on the terrace
       const restFrame = this.assets.hero.hurt[3] ?? this.assets.hero.idle[0];
       if (isImgOk(restFrame)) {
         const drawSize = 64;

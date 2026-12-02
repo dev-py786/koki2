@@ -17,11 +17,11 @@ type Ending = null | "cine" | "menu" | "watch" | "credits";
 const CH_NAMES = LEVELS.map((f) => f().name);
 const CH_GOALS = LEVELS.map((f) => f().goal);
 const END_LINES = [
-  { t: 0.8, s: "کلیدِ کوک در دستانِ کوچکت می‌چرخد..." },
-  { t: 3.4, s: "خورشیدِ یخ‌زده دوباره جان می‌گیرد و برفِ بام‌ها آب می‌شود." },
-  { t: 6.2, s: "ربات‌های شهر یکی‌یکی بیدار می‌شوند و به سوی نور قدم برمی‌دارند..." },
-  { t: 9.6, s: "تپشِ سینه‌ات آرام می‌گیرد؛ آخرین کوک وظیفه‌اش را به پایان رسانده است." },
-  { t: 13.0, s: "خورشید دوباره می‌چرخد؛ برای شهری که صبح را از یاد برده بود." },
+  { t: 0.7, s: "کلیدِ کوک در دلِ پیچِ عظیمِ زیرِ ریلِ خورشید می‌چرخد..." },
+  { t: 3.4, s: "خورشیدِ سنگین روی ریل می‌لرزد و به سختی آرام آرام به حرکت درمی‌آید." },
+  { t: 6.8, s: "یخِ شهرِ ربات‌ها آب می‌شود و صفحه‌های خورشیدیِ آن‌ها از نو می‌درخشند." },
+  { t: 10.6, s: "ربات‌ها با حیرت به یکدیگر و به خورشید نگاه می‌کنند؛ هیچ‌کدام نمی‌داند چگونه زنده شده است." },
+  { t: 14.4, s: "تپشِ سینه‌ات آرام می‌گیرد؛ آخرین کوک وظیفه‌اش را به پایان رسانده است." },
 ];
 
 export default function App() {
@@ -127,11 +127,15 @@ export default function App() {
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
 
-    // Support ?autostart=1 and optional ?puzzle=<id> for automated checks
+    // Support ?autostart=1, ?ending=1, and optional ?puzzle=<id> for automated checks
     const params = new URLSearchParams(window.location.search);
     if (params.get("autostart") === "1") {
       setScreen("game");
       g.newGame();
+      document.body.dataset.state = "playing";
+    } else if (params.get("ending") === "1") {
+      setScreen("game");
+      g.previewEnding();
       document.body.dataset.state = "playing";
     }
     const p = params.get("puzzle") as PuzzleId | null;
@@ -164,7 +168,7 @@ export default function App() {
     const id = setInterval(() => {
       const t = (performance.now() - start) / 1000;
       setEndT(t);
-      if (t > 16.5) {
+      if (t > 19.0) {
         clearInterval(id);
         setEnding("menu");
         const g = gameRef.current!;
@@ -368,11 +372,13 @@ export default function App() {
       {(screen === "credits" || ending === "credits") && (
         <Modal onClose={() => (ending === "credits" ? setEnding("menu") : setScreen("menu"))} title="سازندگان">
           <div className="text-center space-y-3 text-amber-50/85 leading-8">
+            <p className="text-amber-200 font-bold text-lg">آخرین کوک</p>
             <p>
-              <b className="text-amber-200">آخرین کوک</b>: بازیِ معمایی و سکویی دربارهٔ رباتی کوکی و خورشیدی که از حرکت ایستاد.
+              سفری سکویی و معمایی در دلِ یخ و چرخ‌دنده‌ها، برای بیدار کردنِ خورشید و بازگرداندنِ روشنایی به شهرِ خاموش.
             </p>
-            <p>گرافیک، انیمیشن و صدا: تمام‌روندی با Canvas2D و WebAudio</p>
-            <p className="text-amber-300/85 pt-2">«با دستِ خودش ساخت.»</p>
+            <p className="text-amber-300/90 pt-2">
+              سازنده: <b className="text-amber-200 tracking-wide">VibeGame</b>
+            </p>
           </div>
         </Modal>
       )}

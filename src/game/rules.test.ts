@@ -151,7 +151,16 @@ test("all 6 chapters load with grounded geometry, non-overlapping items, potion 
     for (const o of lvl.objects) {
       assert.ok(!ids.has(o.id), `Duplicate object id ${o.id}`);
       ids.add(o.id);
+      assert.notEqual(o.kind, "citizen", `Chapter ${idx + 1} must not contain frozen citizen ${o.id}`);
       if (o.puzzle === "order") hasOrderPuzzle = true;
+    }
+
+    if (idx === 5) {
+      assert.ok(lvl.height >= 1200, "Chapter 6 must feature tall vertical obstacle climb");
+      const keyObj = lvl.objects.find((o) => o.kind === "sunKey");
+      assert.ok(keyObj && keyObj.y < 300, "Chapter 6 sunKey must sit atop Summit Terrace under the Sun Rail");
+      const bridge = lvl.platforms.find((pl) => pl.lockedBy === "ch6-tower-bridge");
+      assert.ok(bridge, "Chapter 6 bridge must match ch6-p1 unlockId");
     }
 
     // All springs sit firmly on top of a platform (top edge y - 12..16 matches platform y)

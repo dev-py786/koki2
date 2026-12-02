@@ -84,7 +84,7 @@ export function createGameAssets(onAnyLoaded?: () => void): GameAssets {
     ready: false,
     titleBackdrop: track("/assets/aistudio/_1___0acdeccf.png"),
     endingSunrise: track("/assets/aistudio/_2__4c3c779c.png"),
-    endingThawedCity: track("/assets/aistudio/_41__0af97c82.png"),
+    endingThawedCity: track("/assets/aistudio/Sunrise_Over_the_Clockwork_City_fe6a195e.png"),
     chBg: [
       track("/assets/aistudio/_3___6a6052e0.png"),
       track("/assets/aistudio/_4__ca255a92.png"),
