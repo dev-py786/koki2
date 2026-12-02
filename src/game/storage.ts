@@ -88,3 +88,94 @@ export function saveMutedPref(muted: boolean): void {
     // ignore
   }
 }
+
+export type GraphicsQuality = "low" | "medium" | "high";
+export type ControlKey = "left" | "right" | "up" | "interact";
+
+export interface ControlOffset {
+  dx: number;
+  dy: number;
+}
+
+export interface GameSettings {
+  musicEnabled: boolean;
+  graphics: GraphicsQuality;
+  buttonScale: number;
+  buttonOffsets: Record<ControlKey, ControlOffset>;
+}
+
+const SETTINGS_KEY = "last-wind-settings-v1";
+
+export const DEFAULT_SETTINGS: GameSettings = {
+  musicEnabled: true,
+  graphics: "high",
+  buttonScale: 1,
+  buttonOffsets: {
+    left: { dx: 0, dy: 0 },
+    right: { dx: 0, dy: 0 },
+    up: { dx: 0, dy: 0 },
+    interact: { dx: 0, dy: 0 },
+  },
+};
+
+export function clampButtonScale(scale: number): number {
+  if (!Number.isFinite(scale)) return 1;
+  return Math.max(0.75, Math.min(1.45, Math.round(scale * 20) / 20));
+}
+
+export function loadSettings(): GameSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) {
+      return {
+        ...DEFAULT_SETTINGS,
+        buttonOffsets: {
+          left: { ...DEFAULT_SETTINGS.buttonOffsets.left },
+          right: { ...DEFAULT_SETTINGS.buttonOffsets.right },
+          up: { ...DEFAULT_SETTINGS.buttonOffsets.up },
+          interact: { ...DEFAULT_SETTINGS.buttonOffsets.interact },
+        },
+      };
+    }
+    const p = JSON.parse(raw) as Partial<GameSettings>;
+    const gfx: GraphicsQuality =
+      p.graphics === "low" || p.graphics === "medium" || p.graphics === "high"
+        ? p.graphics
+        : "high";
+    const off = p.buttonOffsets ?? ({} as Partial<Record<ControlKey, ControlOffset>>);
+    const cleanOff = (k: ControlKey): ControlOffset => ({
+      dx: typeof off[k]?.dx === "number" && Number.isFinite(off[k]!.dx) ? Math.max(-400, Math.min(400, off[k]!.dx)) : 0,
+      dy: typeof off[k]?.dy === "number" && Number.isFinite(off[k]!.dy) ? Math.max(-400, Math.min(400, off[k]!.dy)) : 0,
+    });
+    return {
+      musicEnabled: p.musicEnabled !== false,
+      graphics: gfx,
+      buttonScale: clampButtonScale(typeof p.buttonScale === "number" ? p.buttonScale : 1),
+      buttonOffsets: {
+        left: cleanOff("left"),
+        right: cleanOff("right"),
+        up: cleanOff("up"),
+        interact: cleanOff("interact"),
+      },
+    };
+  } catch {
+    return {
+      ...DEFAULT_SETTINGS,
+      buttonOffsets: {
+        left: { ...DEFAULT_SETTINGS.buttonOffsets.left },
+        right: { ...DEFAULT_SETTINGS.buttonOffsets.right },
+        up: { ...DEFAULT_SETTINGS.buttonOffsets.up },
+        interact: { ...DEFAULT_SETTINGS.buttonOffsets.interact },
+      },
+    };
+  }
+}
+
+export function saveSettings(s: GameSettings): void {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+  } catch {
+    // ignore
+  }
+}
+

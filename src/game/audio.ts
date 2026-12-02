@@ -1,7 +1,10 @@
-import { loadMutedPref, saveMutedPref } from "./storage";
+import { loadMutedPref, loadSettings, saveMutedPref } from "./storage";
 
 let ctx: AudioContext | null = null;
 let muted = typeof window !== "undefined" ? loadMutedPref() : false;
+let musicEnabled = typeof window !== "undefined" ? loadSettings().musicEnabled : true;
+let musicTimer: number | null = null;
+let musicStep = 0;
 let lastStepAt = 0;
 
 function ensureCtx(): AudioContext | null {
@@ -19,12 +22,46 @@ function ensureCtx(): AudioContext | null {
   return ctx;
 }
 
+const AMBIENT_PATTERN = [
+  220.0, 261.63, 329.63, 440.0,
+  392.0, 329.63, 261.63, 246.94,
+  174.61, 220.0, 293.66, 349.23,
+  329.63, 293.66, 220.0, 196.0,
+];
+
+function startMusicScheduler(): void {
+  if (typeof window === "undefined" || musicTimer !== null) return;
+  musicTimer = window.setInterval(() => {
+    if (muted || !musicEnabled || !ctx || ctx.state !== "running") return;
+    const freq = AMBIENT_PATTERN[musicStep % AMBIENT_PATTERN.length];
+    const barRoot = musicStep % 4 === 0;
+    musicStep += 1;
+    warmTone(freq, 1.35, "sine", 0.022, undefined, 0, 1100);
+    if (barRoot) {
+      warmTone(freq * 0.5, 2.2, "triangle", 0.018, undefined, 0.05, 520);
+    }
+  }, 680);
+}
+
 export function unlockAudio(): void {
   ensureCtx();
+  if (musicEnabled && !muted) startMusicScheduler();
 }
 
 export function isMuted(): boolean {
   return muted;
+}
+
+export function isMusicEnabled(): boolean {
+  return musicEnabled;
+}
+
+export function setMusicEnabled(v: boolean): void {
+  musicEnabled = v;
+  if (v && !muted) {
+    ensureCtx();
+    startMusicScheduler();
+  }
 }
 
 export function setMuted(v: boolean): void {
@@ -37,6 +74,7 @@ export function setMuted(v: boolean): void {
       ctx.resume().catch(() => {});
     }
   }
+  if (!v && musicEnabled) startMusicScheduler();
 }
 
 /** Warm lowpass-filtered tone (avoids harsh chiptune/8-bit edges) */
@@ -213,26 +251,32 @@ export const sfx = {
     });
   },
   sunrise(): void {
-    // Emotional bittersweet clockwork dawn progression (~14 seconds)
+    // Act 1: Key strain -> sudden tragic wind-up snap -> sorrowful fall
+    softNoise(0.08, 0.055, 1100, 1.8, 0.3);
+    softNoise(0.08, 0.06, 980, 1.8, 1.3);
+    // Sudden spring unwind / heart stop at t=2.7s
+    warmTone(320, 0.45, "triangle", 0.085, 65, 2.7, 900);
+    softNoise(0.22, 0.07, 1300, 1.3, 2.7);
+    warmTone(140, 0.55, "sine", 0.065, 58, 3.85, 420);
+
+    // Act 2: Bittersweet tragic dawn progression -> City of Robots wakes up (~18s)
     const progression: Array<{ t: number; notes: number[]; dur: number; vol: number }> = [
-      // Phase 1: Key turns, quiet dusk chord (Am9 -> Fmaj7)
-      { t: 0.0, notes: [220, 329.63, 493.88], dur: 2.2, vol: 0.05 },
-      { t: 1.9, notes: [174.61, 261.63, 440, 523.25], dur: 2.4, vol: 0.055 },
-      // Phase 2: Sun ignites, rising warm strings/bells (C -> G/B)
-      { t: 4.1, notes: [261.63, 392.0, 523.25, 659.25], dur: 2.5, vol: 0.062 },
-      { t: 6.2, notes: [246.94, 392.0, 587.33, 783.99], dur: 2.6, vol: 0.06 },
-      // Phase 3: City wakes, tender melody climbs then softens (Fmaj7 -> Em7 -> Dm9)
-      { t: 8.5, notes: [174.61, 329.63, 440, 659.25], dur: 2.3, vol: 0.056 },
-      { t: 10.6, notes: [164.81, 293.66, 392.0, 587.33], dur: 2.4, vol: 0.05 },
-      // Phase 4: Hero winds down, peaceful final resting cadence (Aadd9)
-      { t: 12.8, notes: [110, 220, 329.63, 493.88], dur: 3.4, vol: 0.045 },
+      // Straining key at the Giant Screw
+      { t: 0.0, notes: [220, 261.63, 329.63], dur: 2.3, vol: 0.048 },
+      // Sudden empty wind & sorrowful collapse (Dm -> Am falling cadence)
+      { t: 2.75, notes: [293.66, 349.23, 440], dur: 2.4, vol: 0.05 },
+      { t: 4.35, notes: [220, 261.63, 329.63], dur: 2.2, vol: 0.042 },
+      // Camera pans to City of Robots as sunrise sweeps across frost
+      { t: 6.4, notes: [174.61, 261.63, 440, 523.25], dur: 2.8, vol: 0.058 },
+      { t: 9.0, notes: [261.63, 392.0, 523.25, 659.25], dur: 3.0, vol: 0.062 },
+      { t: 11.8, notes: [246.94, 392.0, 587.33, 783.99], dur: 3.0, vol: 0.058 },
+      { t: 14.7, notes: [174.61, 329.63, 440, 659.25], dur: 3.2, vol: 0.052 },
+      { t: 17.5, notes: [110, 220, 329.63, 493.88], dur: 3.6, vol: 0.042 },
     ];
     progression.forEach((ch) => {
       ch.notes.forEach((freq, idx) => {
         brassBell(freq, ch.dur, ch.vol, ch.t + idx * 0.11);
       });
     });
-    // Gentle final single chime as hero powers down
-    brassBell(659.25, 2.2, 0.032, 13.8);
   },
 };

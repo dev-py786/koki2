@@ -32,6 +32,8 @@ export interface MovingPlatform {
   dy: number;
   speed: number;
   phase?: number;
+  /** Remains stationary at its base position until unlocked by its matching dryGear */
+  lockedBy?: string;
 }
 
 export interface Ladder {
@@ -202,7 +204,7 @@ export const LEVELS: Array<() => LevelDef> = [
       { x: 3120, y: 290, w: 200, h: 22, kind: "brass", oneway: true },
     ],
     movingPlatforms: [
-      { x: 1905, y: 655, w: 145, h: 20, dx: 0, dy: -110, speed: 1.2 },
+      { x: 1905, y: 655, w: 145, h: 20, dx: 0, dy: -110, speed: 1.2, lockedBy: "ch1-bridge" },
     ],
     ladders: [
       { x: 965, y: 465, h: 125 },
@@ -267,7 +269,7 @@ export const LEVELS: Array<() => LevelDef> = [
       { x: 3200, y: 495, w: 350, h: 345, kind: "stone" },
     ],
     movingPlatforms: [
-      { x: 2405, y: 645, w: 145, h: 20, dx: 0, dy: -100, speed: 1.4 },
+      { x: 2405, y: 645, w: 145, h: 20, dx: 0, dy: -100, speed: 1.4, lockedBy: "ch2-bridge" },
     ],
     ladders: [
       { x: 825, y: 455, h: 130 },
@@ -336,7 +338,7 @@ export const LEVELS: Array<() => LevelDef> = [
     ],
     movingPlatforms: [
       { x: 1065, y: 575, w: 125, h: 20, dx: 0, dy: -90, speed: 1.55 },
-      { x: 2285, y: 635, w: 150, h: 20, dx: 0, dy: -125, speed: 1.55 },
+      { x: 2285, y: 635, w: 150, h: 20, dx: 0, dy: -125, speed: 1.55, lockedBy: "ch3-bridge" },
     ],
     ladders: [
       { x: 1365, y: 415, h: 140 },
@@ -402,7 +404,7 @@ export const LEVELS: Array<() => LevelDef> = [
     ],
     movingPlatforms: [
       { x: 1085, y: 590, w: 90, h: 20, dx: 0, dy: -75, speed: 1.7 },
-      { x: 2255, y: 625, w: 155, h: 20, dx: 0, dy: -125, speed: 1.65 },
+      { x: 2255, y: 625, w: 155, h: 20, dx: 0, dy: -125, speed: 1.65, lockedBy: "ch4-bridge" },
     ],
     ladders: [
       { x: 1325, y: 415, h: 140 },
@@ -469,7 +471,7 @@ export const LEVELS: Array<() => LevelDef> = [
     ],
     movingPlatforms: [
       { x: 1052, y: 590, w: 85, h: 20, dx: 0, dy: -75, speed: 1.8 },
-      { x: 2265, y: 630, w: 155, h: 20, dx: 0, dy: -125, speed: 1.85 },
+      { x: 2265, y: 630, w: 155, h: 20, dx: 0, dy: -125, speed: 1.85, lockedBy: "ch5-bridge" },
     ],
     ladders: [
       { x: 1215, y: 405, h: 150 },

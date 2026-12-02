@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-fa: "Vazirmatn", Tahoma, "Segoe UI", sans-serif;
-  --font-display: "Lalezar", "Vazirmatn", Tahoma, sans-serif;
+  --font-fa: "Vazirmatn", sans-serif;
+  --font-display: "Lalezar", "Vazirmatn", sans-serif;
   --color-brass: #d9a441;
   --color-copper: #c4703a;
   --color-ink: #0b1020;
@@ -108,8 +108,8 @@ button:focus-visible {
 }
 
 .btn-sm {
-  padding: 0.34rem 1.25rem;
-  min-height: 34px;
+  padding: 0.34rem 1.95rem;
+  min-height: 36px;
   font-size: 0.82rem;
 }
 

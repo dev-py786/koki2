@@ -15,6 +15,7 @@ import {
   stepEnergy,
 } from "./rules";
 import { LEVELS, MEMORIES, TRUTH } from "./levels";
+import { DEFAULT_SETTINGS, clampButtonScale } from "./storage";
 
 test("aabbOverlap detects intersection and non-overlap cleanly", () => {
   assert.equal(
@@ -188,5 +189,24 @@ test("all 6 chapters load with grounded geometry, non-overlapping items, potion 
   });
 
   assert.equal(hasOrderPuzzle, true, "Potion Chalices (order) puzzle must appear in campaign");
+});
+
+test("Chapters 1 to 5 link suspended lifts to matching dryGear unlockId", () => {
+  for (let i = 0; i < 5; i++) {
+    const lvl = LEVELS[i]();
+    const dryGear = lvl.objects.find((o) => o.kind === "dryGear");
+    assert.ok(dryGear?.unlockId, `Chapter ${i + 1} missing dryGear unlockId`);
+    const lockedLift = lvl.movingPlatforms.find((m) => m.lockedBy === dryGear.unlockId);
+    assert.ok(lockedLift, `Chapter ${i + 1} moving platform must stay locked until ${dryGear.unlockId} is oiled`);
+  }
+});
+
+test("settings defaults & clampButtonScale keep valid bounds", () => {
+  assert.equal(DEFAULT_SETTINGS.musicEnabled, true);
+  assert.equal(DEFAULT_SETTINGS.graphics, "high");
+  assert.equal(clampButtonScale(0.2), 0.75);
+  assert.equal(clampButtonScale(2.5), 1.45);
+  assert.equal(clampButtonScale(Number.NaN), 1);
+  assert.equal(clampButtonScale(1.15), 1.15);
 });
 
