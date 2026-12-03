@@ -55,9 +55,40 @@ export default function App() {
   const [settings, setSettings] = useState<GameSettings>(() => loadSettings());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editingLayout, setEditingLayout] = useState(false);
+  const [confirmNewOpen, setConfirmNewOpen] = useState(false);
+  const [loadPct, setLoadPct] = useState(12);
+  const [assetsReady, setAssetsReady] = useState(false);
 
-  const st = useRef({ puzzle, paused, settingsOpen, editingLayout, memory, truth, gameOver, chDone, ending, intro, screen });
-  st.current = { puzzle, paused, settingsOpen, editingLayout, memory, truth, gameOver, chDone, ending, intro, screen };
+  const st = useRef({
+    puzzle,
+    paused,
+    settingsOpen,
+    editingLayout,
+    confirmNewOpen,
+    assetsReady,
+    memory,
+    truth,
+    gameOver,
+    chDone,
+    ending,
+    intro,
+    screen,
+  });
+  st.current = {
+    puzzle,
+    paused,
+    settingsOpen,
+    editingLayout,
+    confirmNewOpen,
+    assetsReady,
+    memory,
+    truth,
+    gameOver,
+    chDone,
+    ending,
+    intro,
+    screen,
+  };
 
   const showToast = useCallback((text: string) => setToast({ id: Date.now() + Math.random(), text }), []);
 
@@ -81,18 +112,43 @@ export default function App() {
   useEffect(() => {
     if (gameOver || chDone || ending === "menu") {
       document.body.dataset.state = "gameover";
-    } else if (paused || settingsOpen || editingLayout || puzzle || memory !== null || truth || intro !== null) {
+    } else if (!assetsReady || paused || settingsOpen || editingLayout || confirmNewOpen || puzzle || memory !== null || truth || intro !== null) {
       document.body.dataset.state = "paused";
     } else if (screen === "game") {
       document.body.dataset.state = "playing";
     } else {
       document.body.dataset.state = "title";
     }
-  }, [screen, paused, settingsOpen, editingLayout, puzzle, memory, truth, gameOver, chDone, ending, intro]);
+  }, [assetsReady, screen, paused, settingsOpen, editingLayout, confirmNewOpen, puzzle, memory, truth, gameOver, chDone, ending, intro]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    let imgsDone = false;
+    let fontsDone = typeof document.fonts === "undefined";
+    let unmounted = false;
+    const maybeReady = () => {
+      if (!unmounted && imgsDone && fontsDone) {
+        setLoadPct(100);
+        setAssetsReady(true);
+      }
+    };
+    if (!fontsDone) {
+      document.fonts.ready.then(() => {
+        fontsDone = true;
+        maybeReady();
+      }).catch(() => {
+        fontsDone = true;
+        maybeReady();
+      });
+    }
+    const safetyTimer = window.setTimeout(() => {
+      if (!unmounted) {
+        setLoadPct(100);
+        setAssetsReady(true);
+      }
+    }, 4500);
+
     const g = new Game(canvas, {
       hud: (h) => setHud({ ...h, memories: [...h.memories] }),
       interact: (o) => {
@@ -135,6 +191,11 @@ export default function App() {
       },
       pauseToggle: () => {
         const s = st.current;
+        if (!s.assetsReady) return;
+        if (s.confirmNewOpen) {
+          setConfirmNewOpen(false);
+          return;
+        }
         if (s.editingLayout) {
           setEditingLayout(false);
           return;
@@ -154,6 +215,15 @@ export default function App() {
         }
         if (s.gameOver || s.chDone || s.ending || s.intro !== null) return;
         setPaused((p) => !p);
+      },
+      loadProgress: (loaded, total, ready) => {
+        if (unmounted) return;
+        const pct = Math.max(12, Math.min(99, Math.round((loaded / Math.max(1, total)) * 100)));
+        setLoadPct(ready ? (fontsDone ? 100 : 96) : pct);
+        if (ready) {
+          imgsDone = true;
+          maybeReady();
+        }
       },
     });
     g.setGraphicsQuality(settings.graphics);
@@ -183,6 +253,8 @@ export default function App() {
     }
 
     return () => {
+      unmounted = true;
+      window.clearTimeout(safetyTimer);
       g.destroy();
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
@@ -190,20 +262,33 @@ export default function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showToast, syncBest]);
 
-  // Engine pause sync (pauses cleanly during chapter intro banner & modals)
+  // Engine pause sync (pauses cleanly during loading screen, chapter intro banner & modals)
   useEffect(() => {
     const g = gameRef.current;
     if (!g) return;
-    const isPaused = !!(paused || settingsOpen || editingLayout || puzzle || memory !== null || truth || chDone || gameOver || intro !== null);
+    const isPaused = !!(
+      !assetsReady ||
+      paused ||
+      settingsOpen ||
+      editingLayout ||
+      confirmNewOpen ||
+      puzzle ||
+      memory !== null ||
+      truth ||
+      chDone ||
+      gameOver ||
+      intro !== null
+    );
     g.paused = isPaused;
     if (isPaused) g.clearInputs();
-  }, [paused, settingsOpen, editingLayout, puzzle, memory, truth, chDone, gameOver, intro]);
+  }, [assetsReady, paused, settingsOpen, editingLayout, confirmNewOpen, puzzle, memory, truth, chDone, gameOver, intro]);
 
   const resetOverlays = () => {
     setPuzzle(null);
     setPaused(false);
     setSettingsOpen(false);
     setEditingLayout(false);
+    setConfirmNewOpen(false);
     setMemory(null);
     setTruth(false);
     setGameOver(false);
@@ -216,11 +301,20 @@ export default function App() {
   const startNew = useCallback(() => {
     resetOverlays();
     setScreen("game");
+    setHasSave(true);
     document.body.dataset.state = "playing";
     gameRef.current?.newGame();
     (document.activeElement as HTMLElement | null)?.blur?.();
     showIntro(0);
   }, [showIntro]);
+
+  const requestStartNew = useCallback(() => {
+    if (hasSave || loadSave()) {
+      setConfirmNewOpen(true);
+    } else {
+      startNew();
+    }
+  }, [hasSave, startNew]);
 
   const continueGame = useCallback(() => {
     const s = loadSave();
@@ -282,6 +376,14 @@ export default function App() {
         toggleMute();
         return;
       }
+      if (!s.assetsReady) return;
+      if (s.confirmNewOpen) {
+        if (e.code === "Escape") {
+          e.preventDefault();
+          setConfirmNewOpen(false);
+        }
+        return;
+      }
       if (s.intro !== null) return;
       if (s.gameOver && (e.code === "KeyR" || e.code === "Enter")) {
         e.preventDefault();
@@ -293,7 +395,7 @@ export default function App() {
         e.preventDefault();
         setMemory(null);
         setTruth(false);
-      } else if (s.screen === "menu" && (e.code === "Enter" || e.code === "Space")) {
+      } else if (s.screen === "menu" && !s.settingsOpen && (e.code === "Enter" || e.code === "Space")) {
         e.preventDefault();
         if (hasSave) continueGame();
         else startNew();
@@ -304,8 +406,7 @@ export default function App() {
   }, [continueGame, hasSave, nextChapter, restartChapter, startNew, toggleMute]);
 
   const setTouchKey = useCallback((key: keyof Game["touch"], v: boolean) => {
-    const g = gameRef.current;
-    if (g) g.touch[key] = v;
+    gameRef.current?.setTouchInput(key, v);
   }, []);
 
   const playing = screen === "game" && !ending;
@@ -317,6 +418,69 @@ export default function App() {
       <div className="absolute inset-0">
         <canvas ref={canvasRef} data-testid="game-canvas" className="block w-full h-full" />
       </div>
+
+      {/* ---------- LANDSCAPE ASSET & FONT LOADING OVERLAY ---------- */}
+      {!assetsReady && (
+        <div
+          data-testid="loading-overlay"
+          className="fixed inset-0 z-[70] flex flex-col justify-between items-center py-4 sm:py-7 px-6 bg-[#060913] overflow-hidden select-none"
+        >
+          <img
+            src="/assets/aistudio/_1___0acdeccf.png"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,179,71,0.14)_0%,rgba(6,9,19,0.72)_56%,rgba(4,6,14,0.94)_100%)] pointer-events-none"
+          />
+
+          <span className="relative z-10 h-2 shrink-0" aria-hidden="true" />
+
+          {/* Centerpiece rotating astrolabe medallion */}
+          <div className="relative z-10 flex flex-col items-center justify-center">
+            <div className="relative w-24 h-24 sm:w-32 sm:h-32 rounded-full border-2 border-amber-300/45 bg-[#0a0d1a]/75 shadow-[0_0_48px_rgba(255,179,71,0.38),inset_0_0_24px_rgba(255,179,71,0.2)] flex items-center justify-center p-3 mb-2 sm:mb-3">
+              <div
+                aria-hidden="true"
+                className="absolute -inset-2 rounded-full border border-dashed border-amber-300/30 spin-slow"
+              />
+              <img
+                src="/sprites/astrolabe_crest.png"
+                alt=""
+                aria-hidden="true"
+                className="w-full h-full object-contain spin-slow drop-shadow-[0_0_22px_rgba(255,179,71,0.65)]"
+              />
+            </div>
+            <h1 className="font-display text-3xl sm:text-5xl text-amber-100 leading-none drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)]">
+              آخرین کوک
+            </h1>
+          </div>
+
+          {/* Bottom animated progress bar */}
+          <div className="relative z-10 w-[min(86vw,440px)] flex flex-col items-center gap-1.5">
+            <div className="w-full flex items-center justify-between text-xs text-amber-200/85 px-1">
+              <span>در حالِ آماده‌سازیِ چرخ‌دنده‌ها...</span>
+              <span className="tabular-nums font-bold text-amber-100">{fa(loadPct)}٪</span>
+            </div>
+            <div className="relative w-full h-4 rounded-full bg-[#0e1222]/90 border-2 border-amber-300/50 shadow-[0_0_18px_rgba(0,0,0,0.8),inset_0_2px_6px_rgba(0,0,0,0.85)] overflow-hidden p-0.5">
+              <div
+                className="relative h-full rounded-full transition-[width] duration-150 overflow-hidden"
+                style={{
+                  width: `${loadPct}%`,
+                  background: "linear-gradient(90deg, #b85c14 0%, #ffb347 55%, #ffe69a 100%)",
+                  boxShadow: "0 0 14px rgba(255, 195, 90, 0.85)",
+                }}
+              >
+                <div
+                  aria-hidden="true"
+                  className="shimmer-sweep absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/55 to-transparent"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ---------- TITLE SCREEN (Fits Android landscape & desktop without clipping) ---------- */}
       {screen === "menu" && (
@@ -367,7 +531,7 @@ export default function App() {
 
               <div className="flex gap-2 flex-wrap justify-center">
                 {hasSave && (
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={startNew}>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={requestStartNew}>
                     شروعِ تازه
                   </button>
                 )}
@@ -734,11 +898,47 @@ export default function App() {
               <button type="button" data-start="true" className="btn" onClick={restartChapter}>
                 دوباره
               </button>
-              <button type="button" className="btn btn-ghost" onClick={startNew}>
+              <button type="button" className="btn btn-ghost" onClick={requestStartNew}>
                 از آغاز
               </button>
               <button type="button" className="btn btn-ghost" onClick={toMenu}>
                 منوی اصلی
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmNewOpen && (
+        <div
+          data-testid="confirm-new-modal"
+          className="fixed inset-0 z-[65] flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4"
+          onClick={() => setConfirmNewOpen(false)}
+        >
+          <div
+            className="panel pop p-4 sm:p-6 w-full max-w-sm text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-xl sm:text-2xl font-black text-amber-100 mb-2">مطمئنی؟</h2>
+            <p className="text-amber-50/85 text-xs sm:text-sm leading-6 mb-4">
+              با شروعِ تازه از ابتدا، ذخیرهٔ قبلی و جای امنی که تا اینجا پیش رفته‌ای پاک می‌شود. ادامه می‌دهی؟
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <button
+                type="button"
+                data-testid="confirm-new-yes"
+                className="btn flex-1 py-2 text-sm"
+                onClick={startNew}
+              >
+                بله، از ابتدا شروع کن
+              </button>
+              <button
+                type="button"
+                data-testid="confirm-new-no"
+                className="btn btn-ghost flex-1 py-2 text-sm"
+                onClick={() => setConfirmNewOpen(false)}
+              >
+                انصراف
               </button>
             </div>
           </div>

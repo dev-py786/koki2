@@ -201,6 +201,53 @@ test("Chapters 1 to 5 link suspended lifts to matching dryGear unlockId", () => 
   }
 });
 
+test("5-step memory mystery avoids early sun spoilers, crests replaces scale, Ch2 vent clears checkpoint, Ch3 steps stay reachable, and Ch5 seal sits at end", () => {
+  assert.ok(!MEMORIES[1].text.includes("خورشید"), "Memory 1 must not spoil the sun");
+  assert.ok(!MEMORIES[1].text.includes("کلید"), "Memory 1 must not spoil the key");
+  assert.ok(MEMORIES[2].text.includes("کلید") && !MEMORIES[2].text.includes("خورشید"), "Memory 2 reveals the high key without spoiling sun");
+  assert.ok(MEMORIES[3].text.includes("تنها"), "Memory 3 reveals hero is the only wind-up robot");
+  assert.ok(MEMORIES[4].text.includes("محدود"), "Memory 4 reveals hero spring is limited");
+  assert.ok(MEMORIES[5].text.includes("خورشید"), "Memory 5 connects the key to winding the sun");
+  assert.ok(TRUTH.includes("خورشید"), "TRUTH connects limited spring & key to winding the sun");
+
+  for (const make of LEVELS) {
+    const lvl = make();
+    for (const o of lvl.objects) {
+      assert.notEqual(o.puzzle as string, "scale", "Scale puzzle must be completely removed");
+    }
+  }
+
+  const ch2 = LEVELS[1]();
+  const ch2p2 = ch2.objects.find((o) => o.id === "ch2-p2");
+  assert.equal(ch2p2?.puzzle, "crests");
+  const ch2Save2 = ch2.objects.find((o) => o.id === "ch2-save-2")!;
+  const ch2Vents = ch2.hazards.filter((h) => h.kind === "steamVent");
+  for (const v of ch2Vents) {
+    if (v.x >= 2600 && v.x <= 3100) {
+      assert.ok(v.x - (ch2Save2.x + ch2Save2.w) >= 180, `Ch2 steam vent at ${v.x} too close to ch2-save-2`);
+    }
+  }
+
+  const ch3 = LEVELS[2]();
+  const oneways = ch3.platforms.filter((p) => p.oneway);
+  for (const ow of oneways) {
+    const hasReachableStepBelow = ch3.platforms.some(
+      (below) =>
+        below !== ow &&
+        below.y > ow.y &&
+        below.y - ow.y <= 105 &&
+        below.x + below.w + 90 >= ow.x &&
+        below.x - 90 <= ow.x + ow.w,
+    );
+    assert.equal(hasReachableStepBelow, true, `Ch3 aerial platform at x=${ow.x},y=${ow.y} exceeds comfortable jump step`);
+  }
+
+  const ch5 = LEVELS[4]();
+  const ch5Seal = ch5.objects.find((o) => o.id === "ch5-seal");
+  assert.ok(ch5Seal && ch5Seal.x > 3300, "Ch5 Truth Seal must be near the end of Chapter 5");
+  assert.equal(ch5Seal?.requiresPuzzle, "ch5-p2");
+});
+
 test("settings defaults & clampButtonScale keep valid bounds", () => {
   assert.equal(DEFAULT_SETTINGS.musicEnabled, true);
   assert.equal(DEFAULT_SETTINGS.graphics, "high");
@@ -209,4 +256,5 @@ test("settings defaults & clampButtonScale keep valid bounds", () => {
   assert.equal(clampButtonScale(Number.NaN), 1);
   assert.equal(clampButtonScale(1.15), 1.15);
 });
+
 

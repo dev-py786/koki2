@@ -52,6 +52,9 @@ export interface GameAssets {
   heroRest: HTMLImageElement;
   endingSunOrb: HTMLImageElement;
   endingRobotAlt: HTMLImageElement;
+  // Chapter-themed exit portals & ceiling pendulum bracket
+  gateChapters: HTMLImageElement[];
+  pendulumMount: HTMLImageElement;
 }
 
 function loadImg(src: string, onLoad?: () => void): HTMLImageElement {
@@ -64,16 +67,34 @@ function loadImg(src: string, onLoad?: () => void): HTMLImageElement {
   return img;
 }
 
-export function createGameAssets(onAnyLoaded?: () => void): GameAssets {
+export function createGameAssets(
+  onAnyLoaded?: () => void,
+  onProgress?: (loaded: number, total: number, ready: boolean) => void,
+): GameAssets {
   const pending: Promise<void>[] = [];
+  let doneCount = 0;
+  let totalCount = 0;
+
+  const notify = () => {
+    onAnyLoaded?.();
+    onProgress?.(doneCount, Math.max(1, totalCount), doneCount >= totalCount);
+  };
+
   const track = (src: string): HTMLImageElement => {
-    const img = loadImg(src, onAnyLoaded);
+    totalCount += 1;
+    const img = loadImg(src);
     pending.push(
       new Promise((resolve) => {
-        if (img.complete && img.naturalWidth > 0) resolve();
-        else {
-          img.addEventListener("load", () => resolve(), { once: true });
-          img.addEventListener("error", () => resolve(), { once: true });
+        const finish = () => {
+          doneCount += 1;
+          notify();
+          resolve();
+        };
+        if (img.complete && img.naturalWidth > 0) {
+          finish();
+        } else {
+          img.addEventListener("load", finish, { once: true });
+          img.addEventListener("error", finish, { once: true });
         }
       }),
     );
@@ -155,11 +176,45 @@ export function createGameAssets(onAnyLoaded?: () => void): GameAssets {
     heroRest: track("/sprites/hero_rest.png"),
     endingSunOrb: track("/sprites/ending_sun_orb.png"),
     endingRobotAlt: track("/sprites/ending_robot_alt.png"),
+    gateChapters: [
+      track("/sprites/gate_ch1.png"),
+      track("/sprites/gate_ch2.png"),
+      track("/sprites/gate_ch3.png"),
+      track("/sprites/gate_ch4.png"),
+      track("/sprites/gate_ch5.png"),
+    ],
+    pendulumMount: track("/sprites/pendulum_mount.png"),
   };
+
+  // Preload DOM UI button/HUD assets too so the title & controls never pop in late
+  for (const uiSrc of [
+    "/sprites/btn_primary.png",
+    "/sprites/btn_ghost.png",
+    "/sprites/hud_bar_frame.png",
+    "/sprites/hud_heart.png",
+    "/sprites/hud_key_on.png",
+    "/sprites/hud_key_off.png",
+    "/sprites/touch_left.png",
+    "/sprites/touch_right.png",
+    "/sprites/touch_up.png",
+    "/sprites/touch_interact.png",
+    "/sprites/touch_pause.png",
+    "/sprites/touch_settings.png",
+    "/sprites/touch_sound.png",
+    "/sprites/touch_home.png",
+    "/sprites/puzzle_vial_0.png",
+    "/sprites/puzzle_vial_1.png",
+    "/sprites/puzzle_vial_2.png",
+    "/sprites/puzzle_vial_3.png",
+    "/sprites/puzzle_vial_4.png",
+  ]) {
+    track(uiSrc);
+  }
 
   Promise.all(pending).then(() => {
     assets.ready = true;
     onAnyLoaded?.();
+    onProgress?.(totalCount, totalCount, true);
   });
 
   return assets;

@@ -120,19 +120,28 @@ function brassBell(freq: number, dur: number, vol = 0.065, delay = 0): void {
   warmTone(freq * 2.98, dur * 0.32, "sine", vol * 0.14, undefined, delay, 2200);
 }
 
+let cachedNoiseBuf: AudioBuffer | null = null;
+
+function getNoiseBuffer(c: AudioContext): AudioBuffer {
+  if (cachedNoiseBuf && cachedNoiseBuf.sampleRate === c.sampleRate) {
+    return cachedNoiseBuf;
+  }
+  const len = Math.floor(c.sampleRate * 0.45);
+  const buf = c.createBuffer(1, len, c.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    data[i] = Math.random() * 2 - 1;
+  }
+  cachedNoiseBuf = buf;
+  return buf;
+}
+
 /** Mechanical filtered noise puff/thud */
 function softNoise(dur: number, vol = 0.05, filterFreq = 800, q = 1.1, delay = 0): void {
   const c = ensureCtx();
   if (!c) return;
-  const len = Math.max(1, Math.floor(c.sampleRate * dur));
-  const buf = c.createBuffer(1, len, c.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) {
-    const env = Math.pow(1 - i / len, 1.4);
-    data[i] = (Math.random() * 2 - 1) * env;
-  }
   const src = c.createBufferSource();
-  src.buffer = buf;
+  src.buffer = getNoiseBuffer(c);
   const filter = c.createBiquadFilter();
   filter.type = "bandpass";
   filter.frequency.value = filterFreq;
@@ -145,6 +154,7 @@ function softNoise(dur: number, vol = 0.05, filterFreq = 800, q = 1.1, delay = 0
   filter.connect(gain);
   gain.connect(c.destination);
   src.start(now);
+  src.stop(now + dur + 0.02);
 }
 
 function jitter(base: number, pct = 0.06): number {

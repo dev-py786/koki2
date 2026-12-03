@@ -4,7 +4,7 @@ export type PuzzleId =
   | "lightsOff"
   | "lightsOn"
   | "pipes"
-  | "scale"
+  | "crests"
   | "lightpath"
   | "echo"
   | "order"
@@ -146,29 +146,29 @@ export interface LevelDef {
 
 export const MEMORIES: Record<number, { title: string; text: string }> = {
   1: {
-    title: "جرقهٔ نخست",
-    text: "وقتی چرخِ بزرگِ خورشید ناگهان از حرکت ایستاد، یخ تمامِ شهر را پوشاند؛ تنها رباتی کوچک با تپشی روشن در سینه چشم گشود تا خورشید را از نو کوک کند.",
+    title: "تپشِ کوکی",
+    text: "بیدارت کرده‌اند، اما نیروی درونت ماندگار نیست؛ هر قدم از فنرِ سینه‌ات می‌کاهد و اگر کنار کوره یا جای امن دوباره کوک نشوی، حرکتت برای همیشه متوقف می‌شود.",
   },
   2: {
-    title: "چراغ‌های بازار",
-    text: "پیش از سرمای بزرگ، ربات‌های خورشیدیِ بازار با نورِ طلوع بیدار می‌شدند و هر غروب کنار فواره‌های بخار شهر را روشن نگه می‌داشتند.",
+    title: "کلیدِ فراز",
+    text: "در یادداشت‌های کهنهٔ برج، نشانِ یک کلیدِ عظیم بر فرازِ بلندترین ریلِ آسمان دیده می‌شود؛ کلیدی بزرگ که آن بالا انتظار می‌کشد.",
   },
   3: {
-    title: "سرودِ چرخ‌دنده‌ها",
-    text: "همهٔ لوله‌ها و پیستون‌های کارخانه زمانی هم‌صدا می‌تپیدند؛ تا روزی که چرخِ خورشید از گردش بازماند و برف بر بام‌ها نشست.",
+    title: "تنها رباتِ کوکی",
+    text: "همهٔ ربات‌های این شهر با نورِ روز کار می‌کردند و در خاموشیِ سرمای سنگین از کار افتاده‌اند؛ در این سرزمین تنها تو با کوک و چرخ‌دنده نفس می‌کشی.",
   },
   4: {
-    title: "آخرین طلوع",
-    text: "سرما از همان سحرِ سنگین آغاز شد که خورشیدِ آسمان از حرکت ایستاد و سایه تمامِ آینه‌های رصدخانه را پوشاند.",
+    title: "فنرِ محدود",
+    text: "در طراحیِ بدنت نقصی هست: کوکِ سینه‌ات کوتاه و محدود ساخته شده است و نه توانِ بازگشت دارد و نه برای عمری طولانی کوک شده است.",
   },
   5: {
-    title: "کلیدِ سپیده‌دم",
-    text: "نقشِ کلیدِ خورشید در قلبِ تپندهٔ تو پنهان است؛ باید به بامِ برجِ خورشید برسی و چرخ‌هایش را دوباره به گردش درآوری.",
+    title: "معنایِ کلید",
+    text: "دنده‌های کلیدِ بالای برج هم‌اندازهٔ سینهٔ تو نیست؛ این کوک و این سفر برای نجاتِ خودت نبوده، بلکه برای چرخاندنِ پیچِ عظیمِ خورشید بوده است.",
   },
 };
 
 export const TRUTH =
-  "مُهر حقیقت شکسته شد: با ایستادنِ ناگهانیِ خورشید، شهر در یخ و خاموشی فرو رفت؛ تو آخرین رباتِ کوکی با قلبِ خورشیدی هستی که باید خودت را به بامِ برج برسانی و خورشید را دوباره روشن کنی.";
+  "مُهر حقیقت در پایانِ تالار شکسته شد: خورشید بر ریلِ آسمان از حرکت ایستاده است. تو آخرین رباتِ کوکی هستی و تمامِ تپشِ محدودت تنها برای کوک کردنِ دوبارهٔ خورشید ساخته شده است تا اگر کوکِ خودت هم ته کشید، شهرِ ربات‌ها دوباره بیدار شود.";
 
 export const LEVELS: Array<() => LevelDef> = [
   // ================= CHAPTER 1: Silent Workshop =================
@@ -240,7 +240,7 @@ export const LEVELS: Array<() => LevelDef> = [
   // ================= CHAPTER 2: Frozen Alley =================
   () => ({
     name: "کوچهٔ یخ‌زده",
-    goal: "جام‌های معجون و ترازوی یخی را مرتب کن و دروازهٔ کارخانه را بگشا",
+    goal: "جام‌های معجون و نشانه‌های یخ‌زده را مرتب کن و دروازهٔ کارخانه را بگشا",
     width: 3550,
     height: 840,
     spawn: { x: 85, y: 580 },
@@ -285,7 +285,7 @@ export const LEVELS: Array<() => LevelDef> = [
       { kind: "drone", x0: 1320, x1: 1730, y: 310, speed: 95, fireInterval: 2.6 },
       { kind: "spikes", x: 1790, y: 730, w: 80, h: 30 },
       { kind: "icicle", x: 2110, y: 170, dropDist: 380 },
-      { kind: "steamVent", x: 2680, y: 545, dir: "up", length: 120, period: 3.1, offset: 1.0 },
+      { kind: "steamVent", x: 2885, y: 545, dir: "up", length: 120, period: 3.1, offset: 1.0 },
       { kind: "drone", x0: 2650, x1: 3050, y: 245, speed: 105, fireInterval: 2.5 },
     ],
     objects: [
@@ -298,7 +298,7 @@ export const LEVELS: Array<() => LevelDef> = [
       { id: "ch2-oil-3", kind: "oil", x: 2105, y: 386, w: 24, h: 30 },
       { id: "ch2-dry", kind: "dryGear", x: 2245, y: 510, w: 42, h: 50, unlockId: "ch2-bridge", label: "چرخِ پلِ بازار" },
       { id: "ch2-save-2", kind: "save", x: 2625, y: 485, w: 44, h: 60 },
-      { id: "ch2-p2", kind: "puzzle", x: 2855, y: 345, w: 56, h: 65, puzzle: "scale", unlockId: "ch2-exit", label: "ترازوی یخی" },
+      { id: "ch2-p2", kind: "puzzle", x: 2855, y: 345, w: 56, h: 65, puzzle: "crests", unlockId: "ch2-exit", label: "نشانه‌های یخ‌زده" },
       { id: "ch2-mem-2", kind: "memory", x: 2970, y: 248, w: 34, h: 42, memoryId: 2, requiresPuzzle: "ch2-p2" },
       { id: "ch2-exit", kind: "exit", x: 3410, y: 407, w: 64, h: 88, requiresPuzzle: "ch2-p2", requiresMemory: 2, label: "دروازهٔ کارخانهٔ بخار" },
     ],
@@ -322,18 +322,18 @@ export const LEVELS: Array<() => LevelDef> = [
     },
     platforms: [
       { x: 0, y: 660, w: 520, h: 200, kind: "brass" },
-      { x: 300, y: 560, w: 175, h: 22, kind: "stone", oneway: true },
+      { x: 300, y: 575, w: 175, h: 22, kind: "stone", oneway: true },
       { x: 620, y: 605, w: 430, h: 255, kind: "stone" },
-      { x: 700, y: 475, w: 210, h: 22, kind: "brass", oneway: true },
-      { x: 900, y: 355, w: 200, h: 22, kind: "brass", oneway: true },
+      { x: 695, y: 515, w: 190, h: 22, kind: "brass", oneway: true },
+      { x: 915, y: 425, w: 200, h: 22, kind: "brass", oneway: true },
       { x: 1210, y: 555, w: 480, h: 305, kind: "brass" },
-      { x: 1320, y: 415, w: 240, h: 22, kind: "brass", oneway: true },
+      { x: 1320, y: 460, w: 240, h: 22, kind: "brass", oneway: true },
       { x: 1790, y: 510, w: 450, h: 350, kind: "stone" },
-      { x: 1870, y: 375, w: 210, h: 22, kind: "brass", oneway: true },
+      { x: 1870, y: 420, w: 210, h: 22, kind: "brass", oneway: true },
       { id: "ch3-bridge", x: 2240, y: 510, w: 240, h: 22, kind: "bridge", lockedBy: "ch3-dry" },
       { x: 2480, y: 510, w: 540, h: 350, kind: "brass" },
-      { x: 2600, y: 380, w: 250, h: 22, kind: "stone", oneway: true },
-      { x: 2790, y: 265, w: 200, h: 22, kind: "brass", oneway: true },
+      { x: 2600, y: 420, w: 250, h: 22, kind: "stone", oneway: true },
+      { x: 2790, y: 330, w: 200, h: 22, kind: "brass", oneway: true },
       { x: 3130, y: 470, w: 520, h: 390, kind: "brass" },
     ],
     movingPlatforms: [
@@ -341,31 +341,31 @@ export const LEVELS: Array<() => LevelDef> = [
       { x: 2285, y: 635, w: 150, h: 20, dx: 0, dy: -125, speed: 1.55, lockedBy: "ch3-bridge" },
     ],
     ladders: [
-      { x: 1365, y: 415, h: 140 },
-      { x: 2635, y: 380, h: 130 },
+      { x: 1365, y: 460, h: 95 },
+      { x: 2635, y: 420, h: 90 },
     ],
     springs: [
       { x: 965, y: 593, w: 48 },
       { x: 2945, y: 498, w: 48 },
     ],
     hazards: [
-      { kind: "steamVent", x: 805, y: 605, dir: "up", length: 120, period: 2.9, offset: 0 },
-      { kind: "drone", x0: 1250, x1: 1640, y: 325, speed: 110, fireInterval: 2.3 },
-      { kind: "steamVent", x: 1965, y: 510, dir: "up", length: 130, period: 2.7, offset: 1.2 },
+      { kind: "steamVent", x: 905, y: 605, dir: "up", length: 100, period: 2.9, offset: 0 },
+      { kind: "drone", x0: 1250, x1: 1640, y: 345, speed: 110, fireInterval: 2.3 },
+      { kind: "steamVent", x: 1965, y: 510, dir: "up", length: 115, period: 2.7, offset: 1.2 },
       { kind: "pendulum", cx: 2360, cy: 230, length: 185, maxAngle: 0.72, speed: 2.15, phase: 0 },
-      { kind: "drone", x0: 2530, x1: 2960, y: 270, speed: 120, fireInterval: 2.1 },
+      { kind: "drone", x0: 2530, x1: 2960, y: 265, speed: 120, fireInterval: 2.1 },
     ],
     objects: [
       { id: "ch3-barrel-1", kind: "barrel", x: 185, y: 604, w: 42, h: 56 },
-      { id: "ch3-oil-1", kind: "oil", x: 375, y: 518, w: 24, h: 30 },
+      { id: "ch3-oil-1", kind: "oil", x: 375, y: 533, w: 24, h: 30 },
       { id: "ch3-save-1", kind: "save", x: 660, y: 545, w: 44, h: 60 },
-      { id: "ch3-oil-2", kind: "oil", x: 990, y: 312, w: 24, h: 30 },
+      { id: "ch3-oil-2", kind: "oil", x: 1005, y: 382, w: 24, h: 30 },
       { id: "ch3-p1", kind: "puzzle", x: 1480, y: 490, w: 54, h: 65, puzzle: "lightsOff", unlockId: "ch3-p2", label: "شیرهای یخی" },
       { id: "ch3-barrel-2", kind: "barrel", x: 1840, y: 454, w: 42, h: 56 },
       { id: "ch3-dry", kind: "dryGear", x: 2135, y: 460, w: 42, h: 50, unlockId: "ch3-bridge", label: "درِ پیستونِ بخار" },
       { id: "ch3-save-2", kind: "save", x: 2520, y: 450, w: 44, h: 60 },
-      { id: "ch3-oil-3", kind: "oil", x: 2880, y: 222, w: 24, h: 30 },
-      { id: "ch3-p2", kind: "puzzle", x: 2745, y: 315, w: 56, h: 65, puzzle: "gears4", unlockId: "ch3-exit", label: "چرخ‌های کوپل‌شده" },
+      { id: "ch3-oil-3", kind: "oil", x: 2880, y: 287, w: 24, h: 30 },
+      { id: "ch3-p2", kind: "puzzle", x: 2745, y: 355, w: 56, h: 65, puzzle: "gears4", unlockId: "ch3-exit", label: "چرخ‌های کوپل‌شده" },
       { id: "ch3-mem-3", kind: "memory", x: 3370, y: 418, w: 34, h: 42, memoryId: 3, requiresPuzzle: "ch3-p2" },
       { id: "ch3-exit", kind: "exit", x: 3510, y: 382, w: 64, h: 88, requiresPuzzle: "ch3-p2", requiresMemory: 3, label: "دروازهٔ رصدخانه" },
     ],
@@ -442,7 +442,7 @@ export const LEVELS: Array<() => LevelDef> = [
   // ================= CHAPTER 5: Chamber of Pulse =================
   () => ({
     name: "تالارِ تپش",
-    goal: "نور و ضربانِ گمشده را بازیاب و رازِ ایستادنِ خورشید را کشف کن",
+    goal: "نور و ضربانِ گمشده را بازیاب و درِ پایانیِ تالار را بگشا",
     width: 3800,
     height: 880,
     spawn: { x: 85, y: 620 },
@@ -460,7 +460,7 @@ export const LEVELS: Array<() => LevelDef> = [
       { x: 620, y: 615, w: 430, h: 265, kind: "stone" },
       { x: 1140, y: 555, w: 500, h: 325, kind: "brass" },
       { x: 1180, y: 405, w: 280, h: 22, kind: "stone", oneway: true },
-      // High Secret Alcove for Truth Seal + Memory 5
+      // High rafters oil stash
       { x: 1200, y: 265, w: 300, h: 22, kind: "brass", oneway: true },
       { x: 1740, y: 505, w: 480, h: 375, kind: "stone" },
       { id: "ch5-bridge", x: 2220, y: 505, w: 240, h: 22, kind: "bridge", lockedBy: "ch5-dry" },
@@ -488,22 +488,22 @@ export const LEVELS: Array<() => LevelDef> = [
       { kind: "steamVent", x: 1915, y: 505, dir: "up", length: 130, period: 2.6, offset: 0.8 },
       { kind: "pendulum", cx: 2340, cy: 215, length: 205, maxAngle: 0.8, speed: 2.4, phase: 1.5 },
       { kind: "drone", x0: 2510, x1: 2940, y: 265, speed: 130, fireInterval: 1.9 },
-      { kind: "icicle", x: 3230, y: 140, dropDist: 310 },
+      { kind: "icicle", x: 3200, y: 140, dropDist: 300 },
     ],
     objects: [
       { id: "ch5-barrel-1", kind: "barrel", x: 185, y: 624, w: 42, h: 56 },
       { id: "ch5-oil-1", kind: "oil", x: 375, y: 532, w: 24, h: 30 },
       { id: "ch5-save-1", kind: "save", x: 660, y: 555, w: 44, h: 60 },
-      { id: "ch5-seal", kind: "seal", x: 1240, y: 208, w: 46, h: 56, label: "مُهرِ حقیقت" },
-      { id: "ch5-mem-5", kind: "memory", x: 1415, y: 214, w: 34, h: 42, memoryId: 5 },
+      { id: "ch5-oil-2", kind: "oil", x: 1340, y: 222, w: 24, h: 30 },
       { id: "ch5-p1", kind: "puzzle", x: 1495, y: 490, w: 54, h: 65, puzzle: "lightsOn", unlockId: "ch5-p2", label: "ترک‌های یخ" },
       { id: "ch5-barrel-2", kind: "barrel", x: 1790, y: 449, w: 42, h: 56 },
-      { id: "ch5-oil-2", kind: "oil", x: 1995, y: 455, w: 24, h: 30 },
       { id: "ch5-dry", kind: "dryGear", x: 2140, y: 455, w: 42, h: 50, unlockId: "ch5-bridge", label: "چرخِ تپش" },
       { id: "ch5-save-2", kind: "save", x: 2500, y: 445, w: 44, h: 60 },
       { id: "ch5-oil-3", kind: "oil", x: 2880, y: 212, w: 24, h: 30 },
-      { id: "ch5-p2", kind: "puzzle", x: 3315, y: 375, w: 58, h: 65, puzzle: "pulse", unlockId: "ch5-exit", label: "ضربانِ گمشده" },
-      { id: "ch5-exit", kind: "exit", x: 3650, y: 352, w: 64, h: 88, requiresPuzzle: "ch5-p2", label: "بامِ دلِ خورشید" },
+      { id: "ch5-p2", kind: "puzzle", x: 3255, y: 375, w: 58, h: 65, puzzle: "pulse", unlockId: "ch5-exit", label: "ضربانِ گمشده" },
+      { id: "ch5-seal", kind: "seal", x: 3430, y: 384, w: 46, h: 56, requiresPuzzle: "ch5-p2", label: "مُهرِ حقیقت" },
+      { id: "ch5-mem-5", kind: "memory", x: 3545, y: 394, w: 34, h: 42, memoryId: 5, requiresPuzzle: "ch5-p2" },
+      { id: "ch5-exit", kind: "exit", x: 3670, y: 352, w: 64, h: 88, requiresPuzzle: "ch5-p2", label: "بامِ دلِ خورشید" },
     ],
     mainPuzzleId: "ch5-p2",
   }),

@@ -43,6 +43,7 @@ export interface EngineCallbacks {
   ending: () => void;
   endingTick?: (t: number) => void;
   pauseToggle: () => void;
+  loadProgress?: (loaded: number, total: number, ready: boolean) => void;
 }
 
 interface Particle {
@@ -79,7 +80,7 @@ interface DroneRuntime {
 }
 
 interface IcicleRuntime {
-  state: "idle" | "shaking" | "falling" | "cooldown";
+  state: "idle" | "shaking" | "falling" | "done";
   y: number;
   vy: number;
   timer: number;
@@ -182,6 +183,7 @@ export class Game {
   private keysHeld = new Set<string>();
   private justPressed = new Set<string>();
   private prevTouch = { up: false, jump: false, interact: false };
+  private touchLatched = { up: false, jump: false, interact: false };
   private dropTimer = 0;
 
   private particles: Particle[] = [];
@@ -197,6 +199,9 @@ export class Game {
   private glowFrost: HTMLCanvasElement;
   private glowViolet: HTMLCanvasElement;
   private glowMint: HTMLCanvasElement;
+  private scrimDark: CanvasGradient | null = null;
+  private scrimWarm: CanvasGradient | null = null;
+  private scrimH = 0;
   private assets: GameAssets;
   private brassPattern: CanvasPattern | null = null;
   private stonePattern: CanvasPattern | null = null;
@@ -210,9 +215,14 @@ export class Game {
     this.ctx = context;
     this.cb = cb;
 
-    this.assets = createGameAssets(() => {
-      this.needsRender = true;
-    });
+    this.assets = createGameAssets(
+      () => {
+        this.needsRender = true;
+      },
+      (loaded, total, ready) => {
+        this.cb.loadProgress?.(loaded, total, ready);
+      },
+    );
 
     this.glowAmber = this.makeGlowSprite("255, 179, 71");
     this.glowFrost = this.makeGlowSprite("127, 208, 255");
@@ -304,14 +314,22 @@ export class Game {
     const h = parent ? parent.clientHeight : window.innerHeight;
     this.viewW = Math.max(320, w);
     this.viewH = Math.max(240, h);
-    const maxDpr = this.graphicsQuality === "low" ? 1 : this.graphicsQuality === "medium" ? 1.35 : 2;
+    const maxDpr = this.graphicsQuality === "low" ? 1 : this.graphicsQuality === "medium" ? 1.25 : 1.5;
     this.dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     this.canvas.width = Math.round(this.viewW * this.dpr);
     this.canvas.height = Math.round(this.viewH * this.dpr);
     this.canvas.style.width = `${this.viewW}px`;
     this.canvas.style.height = `${this.viewH}px`;
+    this.scrimH = 0;
     this.needsRender = true;
   };
+
+  public setTouchInput(key: keyof Game["touch"], v: boolean): void {
+    this.touch[key] = v;
+    if (v && (key === "up" || key === "jump" || key === "interact")) {
+      this.touchLatched[key] = true;
+    }
+  }
 
   public clearInputs = (): void => {
     this.keysHeld.clear();
@@ -325,6 +343,9 @@ export class Game {
     this.prevTouch.up = false;
     this.prevTouch.jump = false;
     this.prevTouch.interact = false;
+    this.touchLatched.up = false;
+    this.touchLatched.jump = false;
+    this.touchLatched.interact = false;
   };
 
   private onVisChange = (): void => {
@@ -586,10 +607,13 @@ export class Game {
     const lvl = this.level;
     const onLadderNow = this.onLadderCheck();
 
-    // Poll edge triggers from touch (touch.up jumps normally, or climbs when on ladder)
-    const touchUpEdge = this.touch.up && !this.prevTouch.up;
-    const touchJumpEdge = this.touch.jump && !this.prevTouch.jump;
-    const touchInteractEdge = this.touch.interact && !this.prevTouch.interact;
+    // Poll edge triggers + fast-tap latches so quick clicks never drop between frames
+    const touchUpEdge = this.touchLatched.up || (this.touch.up && !this.prevTouch.up);
+    const touchJumpEdge = this.touchLatched.jump || (this.touch.jump && !this.prevTouch.jump);
+    const touchInteractEdge = this.touchLatched.interact || (this.touch.interact && !this.prevTouch.interact);
+    this.touchLatched.up = false;
+    this.touchLatched.jump = false;
+    this.touchLatched.interact = false;
     this.prevTouch.up = this.touch.up;
     this.prevTouch.jump = this.touch.jump;
     this.prevTouch.interact = this.touch.interact;
@@ -1013,20 +1037,11 @@ export class Game {
           rt.y += rt.vy * dt;
           if (aabbOverlap(hitBox, { x: h.x - 8, y: rt.y, w: 16, h: 28 })) {
             this.hurtPlayer(false);
-            rt.state = "cooldown";
-            rt.timer = 3.2;
+            rt.state = "done";
             this.spawnBurst(h.x, rt.y + 16, "#bff0ff", 12, 140);
           } else if (rt.y >= h.y + h.dropDist) {
-            rt.state = "cooldown";
-            rt.timer = 3.2;
+            rt.state = "done";
             this.spawnBurst(h.x, rt.y + 14, "#bff0ff", 10, 120);
-          }
-        } else if (rt.state === "cooldown") {
-          rt.timer -= dt;
-          if (rt.timer <= 0) {
-            rt.state = "idle";
-            rt.y = h.y;
-            rt.vy = 0;
           }
         }
       }
@@ -1250,11 +1265,20 @@ export class Game {
         }
       } else if (o.kind === "exit") {
         const memMissing = o.requiresMemory && !this.run.memories.includes(o.requiresMemory);
-        prompt = memMissing ? "ابتدا پارهٔ خاطرهٔ درخشان را بردار!" : `ورود به ${o.label ?? "فصلِ بعد"}`;
+        const sealObj = this.level.objects.find((item) => item.kind === "seal");
+        const sealMissing = !!sealObj && !sealObj.solved;
+        prompt = memMissing
+          ? "ابتدا پارهٔ خاطرهٔ درخشان را بردار!"
+          : sealMissing
+            ? "ابتدا مُهرِ حقیقت را بخوان!"
+            : `ورود به ${o.label ?? "فصلِ بعد"}`;
         if (interactJust) {
           if (memMissing) {
             sfx.fail();
             this.cb.toast("پیش از خروج، پارهٔ خاطرهٔ این فصل را بردار.");
+          } else if (sealMissing) {
+            sfx.fail();
+            this.cb.toast("پیش از رفتن به بامِ خورشید، مُهرِ حقیقت را بخوان.");
           } else {
             const bonus = computeChapterBonus(this.chapterTime, this.run.lives);
             this.run.score += bonus;
@@ -1641,38 +1665,22 @@ export class Game {
       ctx.restore();
     }
 
-    // Subtle atmospheric contrast scrim so playable platforms, traps & protagonist pop cleanly
-    const scrim = ctx.createLinearGradient(0, 0, 0, h);
-    if (dawnMix > 0.3) {
-      scrim.addColorStop(0, "rgba(18, 12, 24, 0.14)");
-      scrim.addColorStop(1, "rgba(28, 16, 12, 0.24)");
-    } else {
-      scrim.addColorStop(0, "rgba(6, 9, 19, 0.28)");
-      scrim.addColorStop(0.55, "rgba(8, 11, 22, 0.36)");
-      scrim.addColorStop(1, "rgba(5, 7, 15, 0.56)");
+    // Cached atmospheric contrast scrim so playable platforms, traps & protagonist pop cleanly
+    if (!this.scrimDark || !this.scrimWarm || this.scrimH !== h) {
+      this.scrimH = h;
+      const warm = ctx.createLinearGradient(0, 0, 0, h);
+      warm.addColorStop(0, "rgba(18, 12, 24, 0.14)");
+      warm.addColorStop(1, "rgba(28, 16, 12, 0.24)");
+      this.scrimWarm = warm;
+
+      const dark = ctx.createLinearGradient(0, 0, 0, h);
+      dark.addColorStop(0, "rgba(6, 9, 19, 0.28)");
+      dark.addColorStop(0.55, "rgba(8, 11, 22, 0.36)");
+      dark.addColorStop(1, "rgba(5, 7, 15, 0.56)");
+      this.scrimDark = dark;
     }
-    ctx.fillStyle = scrim;
+    ctx.fillStyle = dawnMix > 0.3 ? this.scrimWarm : this.scrimDark;
     ctx.fillRect(0, 0, w, h);
-
-    // Background distant sun orb ONLY in earlier chapters (Ch6 puts the real Sun on the Sun Rail)
-    if (this.chIdx !== 5 && this.mode !== "ending") {
-      const sunY = h * 0.24;
-      const sunX = w * 0.78 - this.cam.x * 0.03;
-      const sunSpin = this.solvedIds.has(this.level.mainPuzzleId as string) ? t * 0.14 : 0;
-      const sunSprite = isImgOk(this.assets.endingSunOrb)
-        ? this.assets.endingSunOrb
-        : this.assets.sunKey;
-
-      ctx.save();
-      ctx.translate(sunX, sunY);
-      this.drawGlow(ctx, this.glowAmber, 0, 0, 120, 0.24);
-      if (isImgOk(sunSprite)) {
-        ctx.globalAlpha = 0.28;
-        ctx.rotate(sunSpin);
-        ctx.drawImage(sunSprite, -44, -44, 88, 88);
-      }
-      ctx.restore();
-    }
   }
 
   private drawGearShape(
@@ -2106,21 +2114,27 @@ export class Game {
       ctx.restore();
     } else if (o.kind === "exit") {
       const open = !o.requiresPuzzle || this.solvedIds.has(o.requiresPuzzle);
+      const nextTheme = LEVELS[Math.min(LEVELS.length - 1, this.chIdx + 1)]().theme;
+      const chapterGate = this.assets.gateChapters[this.chIdx];
       if (open) {
-        this.drawGlow(ctx, this.glowAmber, cx, cy, 80, 0.9);
+        this.drawGlow(ctx, this.glowAmber, cx, cy, 80, 0.52);
       }
-      const gateImg = open ? this.assets.gateOpen : this.assets.gateLocked;
+      const gateImg = open && isImgOk(chapterGate)
+        ? chapterGate
+        : open
+          ? this.assets.gateOpen
+          : this.assets.gateLocked;
       if (isImgOk(gateImg)) {
         const aspect = gateImg.naturalWidth / gateImg.naturalHeight;
-        const dh = 96;
+        const dh = open && isImgOk(chapterGate) ? 108 : 96;
         const dw = dh * aspect;
         ctx.drawImage(gateImg, cx - dw / 2, by - dh + 3, dw, dh);
       } else {
-        ctx.fillStyle = "#181320";
+        ctx.fillStyle = open ? nextTheme.skyBottom : "#181320";
         ctx.beginPath();
         ctx.roundRect(o.x, o.y, o.w, o.h, [30, 30, 0, 0]);
         ctx.fill();
-        ctx.strokeStyle = open ? "#ffd27a" : "#5a4d66";
+        ctx.strokeStyle = open ? nextTheme.accent : "#5a4d66";
         ctx.lineWidth = 3;
         ctx.stroke();
       }
@@ -2196,25 +2210,44 @@ export class Game {
         const ang = Math.sin(this.elapsed * h.speed + h.phase) * h.maxAngle;
         const bx = h.cx + Math.sin(ang) * h.length;
         const by = h.cy + Math.cos(ang) * h.length;
+        // Overhead structural beam & riveted ceiling bracket at top of swinging chain
+        ctx.fillStyle = "#2b1d14";
+        ctx.fillRect(h.cx - 8, h.cy - 280, 16, 252);
         ctx.strokeStyle = "#8a6b42";
-        ctx.lineWidth = 6;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(h.cx - 8, h.cy - 280, 16, 252);
+        // Chain rod & links from iron pulley ring down to saw hub
+        ctx.strokeStyle = "#5a4228";
+        ctx.lineWidth = 7;
         ctx.beginPath();
-        ctx.moveTo(h.cx, h.cy);
+        ctx.moveTo(h.cx, h.cy + 4);
         ctx.lineTo(bx, by);
         ctx.stroke();
-        ctx.strokeStyle = "#ffd27a";
-        ctx.lineWidth = 2;
-        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = "#e3b25a";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([7, 5]);
         ctx.beginPath();
-        ctx.moveTo(h.cx, h.cy);
+        ctx.moveTo(h.cx, h.cy + 4);
         ctx.lineTo(bx, by);
         ctx.stroke();
         ctx.setLineDash([]);
+        if (isImgOk(this.assets.pendulumMount)) {
+          const aspect = this.assets.pendulumMount.naturalWidth / this.assets.pendulumMount.naturalHeight;
+          const mh = 54;
+          const mw = mh * aspect;
+          ctx.drawImage(this.assets.pendulumMount, h.cx - mw / 2, h.cy - mh * 0.78, mw, mh);
+        } else {
+          this.drawPaintedGearSprite(ctx, h.cx, h.cy, 34, -ang * 1.4);
+          ctx.fillStyle = "#d9a441";
+          ctx.beginPath();
+          ctx.arc(h.cx, h.cy, 8, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.save();
         ctx.translate(bx, by);
         ctx.rotate(this.elapsed * 5.2);
         if (isImgOk(this.assets.pendulumSaw)) {
-          ctx.drawImage(this.assets.pendulumSaw, -30, -30, 60, 60);
+          ctx.drawImage(this.assets.pendulumSaw, -32, -32, 64, 64);
         } else {
           this.drawGearShape(ctx, 0, 0, 22, 10, 6, "#c4703a", "#ffe6b0");
         }
@@ -2314,10 +2347,7 @@ export class Game {
       ctx.ellipse(cx, by + 1, 16, 4.5, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    const mobility = this.mode === "play" ? getChapterMobility(this.chIdx, this.warmOilTimer > 0) : null;
-    if (mobility && mobility.frostLevel > 0) {
-      this.drawGlow(ctx, this.glowFrost, cx, by - 26, 48, 0.36 * mobility.frostLevel);
-    } else if (this.warmOilTimer > 0) {
+    if (this.warmOilTimer > 0) {
       this.drawGlow(ctx, this.glowAmber, cx, by - 26, 62, 0.65);
     } else {
       this.drawGlow(ctx, this.glowAmber, cx, by - 24, 58, p.energy < 25 ? 0.35 : 0.52);
@@ -2348,17 +2378,7 @@ export class Game {
       // Standardized 176x176 padded frame with feet anchored ~8px from bottom (no slow ctx.filter!)
       const drawSize = 66;
       const footOffset = (8 / 176) * drawSize;
-      if (mobility && mobility.frostLevel > 0) {
-        ctx.globalAlpha = 0.88 - mobility.frostLevel * 0.08;
-      }
       ctx.drawImage(frame, -drawSize / 2, -drawSize + footOffset + 1, drawSize, drawSize);
-      if (mobility && mobility.frostLevel > 0) {
-        ctx.globalAlpha = 0.28 * mobility.frostLevel;
-        ctx.fillStyle = "#b5e6ff";
-        ctx.beginPath();
-        ctx.ellipse(0, -drawSize * 0.44, 15, 22, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
     } else {
       ctx.fillStyle = p.hitFlash > 0 ? "#ffffff" : "#c98f3a";
       ctx.beginPath();

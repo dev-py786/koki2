@@ -32,30 +32,37 @@ function Gears({ n, done }: P & { n: number }) {
     }
   };
 
+  const size =
+    n === 3
+      ? "w-[min(176px,calc(100dvh-205px),23vw)] h-[min(176px,calc(100dvh-205px),23vw)]"
+      : "w-[min(148px,calc(100dvh-205px),18vw)] h-[min(148px,calc(100dvh-205px),18vw)]";
+
   return (
-    <div dir="ltr" className="flex flex-col items-center gap-2">
-      <div className="flex items-center justify-center gap-2 sm:gap-3 pt-2">
+    <div dir="ltr" className="flex flex-col items-center justify-center gap-3 w-full h-full">
+      <div className="flex items-center justify-center gap-3 sm:gap-5">
         {s.map((v, i) => {
           const stepDeg = 360 / mod;
           const ang = (i % 2 ? -1 : 1) * turns[i] * stepDeg;
           const ok = v === 0;
-          const size =
-            n === 3
-              ? "w-[min(84px,24dvh)] h-[min(84px,24dvh)] md:w-32 md:h-32"
-              : "w-[min(70px,21dvh)] h-[min(70px,21dvh)] md:w-28 md:h-28";
           return (
             <button
               key={i}
               type="button"
-              onClick={() => click(i)}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                click(i);
+              }}
+              onClick={(e) => {
+                if (e.detail === 0) click(i);
+              }}
               aria-label={`چرخ ${i + 1}`}
               className="relative flex flex-col items-center cursor-pointer group focus-visible:outline-amber-300"
             >
-              <svg viewBox="0 0 20 14" className="w-3.5 h-2.5 -mb-0.5 drop-shadow" aria-hidden="true">
+              <svg viewBox="0 0 20 14" className="w-4 h-3 -mb-0.5 drop-shadow" aria-hidden="true">
                 <polygon points="2,1 18,1 10,13" fill={ok ? "#7fffa0" : "#ffb347"} />
               </svg>
               <div
-                className={`relative ${size} transition-transform duration-250 ease-out group-active:scale-95`}
+                className={`relative ${size} transition-transform duration-150 ease-out group-active:scale-95`}
                 style={{
                   transform: `rotate(${ang}deg)`,
                   filter: ok
@@ -82,11 +89,11 @@ function Gears({ n, done }: P & { n: number }) {
       </div>
       <div className="flex items-center gap-2 text-xs sm:text-sm text-amber-200/85">
         {s.map((v, i) => (
-          <span key={i} className={`px-2 py-0.5 rounded tabular-nums ${v === 0 ? "bg-emerald-500/20 text-emerald-200" : "bg-black/40"}`}>
+          <span key={i} className={`px-2.5 py-0.5 rounded tabular-nums ${v === 0 ? "bg-emerald-500/20 text-emerald-200" : "bg-black/40"}`}>
             {fa(v)}
           </span>
         ))}
-        <span dir="rtl" className="text-[11px] text-amber-300/65">
+        <span dir="rtl" className="text-[11px] sm:text-xs text-amber-300/65">
           (دور {fa(mod)} تایی)
         </span>
       </div>
@@ -120,15 +127,21 @@ function Lights({ target, done }: P & { target: boolean }) {
   };
 
   return (
-    <div dir="ltr" className="flex flex-col items-center gap-2">
-      <div className="grid grid-cols-3 gap-2 w-[min(210px,48dvh)] max-w-full">
+    <div dir="ltr" className="flex flex-col items-center justify-center gap-2 w-full h-full">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 w-[min(360px,calc(100dvh-185px),72vw)] max-w-full">
         {g.map((on, i) => (
           <button
             key={i}
             type="button"
-            onClick={() => click(i)}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              click(i);
+            }}
+            onClick={(e) => {
+              if (e.detail === 0) click(i);
+            }}
             aria-label={`خانه ${i + 1}`}
-            className="aspect-square rounded-xl p-1 transition-all duration-150 active:scale-90 relative overflow-hidden cursor-pointer bg-[#0e121e]/85 border border-amber-200/20"
+            className="aspect-square rounded-xl p-1.5 transition-all duration-100 active:scale-90 relative overflow-hidden cursor-pointer bg-[#0e121e]/85 border border-amber-200/20"
             style={{
               boxShadow: target
                 ? on
@@ -143,7 +156,7 @@ function Lights({ target, done }: P & { target: boolean }) {
               src={target ? "/sprites/puzzle_ice_tile.png" : "/sprites/puzzle_valve_wheel.png"}
               alt=""
               aria-hidden="true"
-              className="w-full h-full object-contain transition-all duration-200 pointer-events-none"
+              className="w-full h-full object-contain transition-all duration-150 pointer-events-none"
               style={
                 target
                   ? {
@@ -158,7 +171,7 @@ function Lights({ target, done }: P & { target: boolean }) {
           </button>
         ))}
       </div>
-      <div className="text-xs text-amber-200/70 tabular-nums">حرکت‌ها: {fa(moves)}</div>
+      <div className="text-xs sm:text-sm text-amber-200/70 tabular-nums">حرکت‌ها: {fa(moves)}</div>
     </div>
   );
 }
@@ -236,7 +249,6 @@ function PipeSprite({ baseMask, lit }: { baseMask: number; lit: boolean }) {
       </div>
     );
   }
-  // Elbows: sprite opens LEFT (8) + BOTTOM (4) = mask 12
   let deg = 0;
   if (baseMask === 9) deg = 90;
   else if (baseMask === 3) deg = 180;
@@ -330,21 +342,28 @@ function Pipes({ done }: P) {
     }
   }, [reached, win, done]);
 
+  const rotatePipe = (i: number) => {
+    if (!win) {
+      setRot((x) => x.map((v, j) => (j === i ? v + 1 : v)));
+      sfx.click();
+    }
+  };
+
   return (
-    <div dir="ltr" className="flex items-stretch justify-center gap-1.5">
-      <div className="grid grid-rows-4 gap-1 w-7 sm:w-8 shrink-0">
+    <div dir="ltr" className="flex items-stretch justify-center gap-2">
+      <div className="grid grid-rows-4 gap-1.5 w-8 sm:w-10 shrink-0">
         {Array.from({ length: R }, (_, r) => (
           <div key={r} className="flex items-center justify-end">
             {r === init.rs && (
-              <div className="w-7 h-8 rounded-lg bg-gradient-to-r from-[#5a2210] to-[#9a441a] border border-amber-400/60 flex items-center justify-center shadow-[0_0_10px_rgba(255,140,50,0.65)]">
-                <span className="w-3 h-3 rounded-full bg-amber-300 shadow-[0_0_8px_#ffae42]" />
+              <div className="w-8 h-9 rounded-lg bg-gradient-to-r from-[#5a2210] to-[#9a441a] border border-amber-400/60 flex items-center justify-center shadow-[0_0_10px_rgba(255,140,50,0.65)]">
+                <span className="w-3.5 h-3.5 rounded-full bg-amber-300 shadow-[0_0_8px_#ffae42]" />
               </div>
             )}
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-5 gap-1 w-[min(290px,54dvh)] shrink-0">
+      <div className="grid grid-cols-5 gap-1.5 w-[min(460px,calc((100dvh-160px)*1.18),72vw)] shrink-0">
         {masks.map((_, i) => {
           const on = lit.has(i);
           const b = init.base[i];
@@ -352,11 +371,12 @@ function Pipes({ done }: P) {
             <button
               key={i}
               type="button"
-              onClick={() => {
-                if (!win) {
-                  setRot((x) => x.map((v, j) => (j === i ? v + 1 : v)));
-                  sfx.click();
-                }
+              onPointerDown={(e) => {
+                e.preventDefault();
+                rotatePipe(i);
+              }}
+              onClick={(e) => {
+                if (e.detail === 0) rotatePipe(i);
               }}
               aria-label={`لوله ${i + 1}`}
               className={`relative aspect-square rounded-lg overflow-hidden border transition-colors cursor-pointer ${
@@ -364,7 +384,7 @@ function Pipes({ done }: P) {
               }`}
             >
               <div
-                className="w-full h-full transition-transform duration-180 ease-out"
+                className="w-full h-full transition-transform duration-120 ease-out"
                 style={{ transform: `rotate(${rot[i] * 90}deg)` }}
               >
                 <PipeSprite baseMask={b} lit={on} />
@@ -377,18 +397,18 @@ function Pipes({ done }: P) {
         })}
       </div>
 
-      <div className="grid grid-rows-4 gap-1 w-7 sm:w-8 shrink-0">
+      <div className="grid grid-rows-4 gap-1.5 w-8 sm:w-10 shrink-0">
         {Array.from({ length: R }, (_, r) => (
           <div key={r} className="flex items-center justify-start">
             {r === init.re && (
               <div
-                className={`w-7 h-8 rounded-lg border flex items-center justify-center transition-all ${
+                className={`w-8 h-9 rounded-lg border flex items-center justify-center transition-all ${
                   reached
                     ? "bg-sky-200/35 border-sky-200 shadow-[0_0_16px_rgba(159,216,255,0.85)]"
                     : "bg-[#1d2938] border-sky-800/60"
                 }`}
               >
-                <span className={`w-3 h-3 rounded-full ${reached ? "bg-sky-100 shadow-[0_0_8px_#fff]" : "bg-sky-900"}`} />
+                <span className={`w-3.5 h-3.5 rounded-full ${reached ? "bg-sky-100 shadow-[0_0_8px_#fff]" : "bg-sky-900"}`} />
               </div>
             )}
           </div>
@@ -398,117 +418,132 @@ function Pipes({ done }: P) {
   );
 }
 
-/* ---------------- Scale ---------------- */
-const WEIGHT_SPRITE = (w: number) =>
-  w <= 1 ? "/sprites/puzzle_weight_0.png" : w <= 3 ? "/sprites/puzzle_weight_1.png" : "/sprites/puzzle_weight_2.png";
+/* ---------------- Echo / Crest Sprites Shared ---------------- */
+const ECHO_SPRITES = [
+  { src: "/sprites/puzzle_echo_0.png", glow: "rgba(255, 110, 95, 0.85)", border: "border-rose-300/80", name: "یاقوتِ سرخ" },
+  { src: "/sprites/puzzle_echo_1.png", glow: "rgba(110, 205, 255, 0.85)", border: "border-sky-300/80", name: "یاقوتِ آبی" },
+  { src: "/sprites/puzzle_echo_2.png", glow: "rgba(255, 205, 95, 0.85)", border: "border-amber-300/80", name: "گوهرِ طلایی" },
+  { src: "/sprites/puzzle_echo_3.png", glow: "rgba(195, 140, 255, 0.85)", border: "border-violet-300/80", name: "بلورِ بنفش" },
+];
 
-function makeScaleSetup() {
-  const target = 6 + rand(8); // 6..13
-  const a = Math.max(1, Math.min(5, 1 + rand(Math.min(5, target - 2))));
-  const b = Math.max(1, Math.min(6, target - a));
-  const rem = target - a - b;
-  const solution = rem > 0 ? [a, b, rem] : [a, b];
-  const pool = [...solution];
-  while (pool.length < 5) {
-    pool.push(1 + rand(5));
-  }
-  return {
-    target,
-    weights: pool.sort(() => Math.random() - 0.5),
-  };
-}
-
-function Scale({ done }: P) {
-  const [setup] = useState(makeScaleSetup);
-  const { target, weights: W } = setup;
-  const [on, setOn] = useState<boolean[]>(() => W.map(() => false));
+/* ---------------- Crests (Frozen Gem Pair Match — replaces Scale) ---------------- */
+function Crests({ done }: P) {
+  const [cards] = useState<number[]>(() => {
+    const deck = [0, 0, 1, 1, 2, 2, 3, 3];
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = rand(i + 1);
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    return deck;
+  });
+  const [open, setOpen] = useState<number[]>([]);
+  const [matched, setMatched] = useState<boolean[]>(() => Array(8).fill(false));
+  const [moves, setMoves] = useState(0);
   const [win, setWin] = useState(false);
-  const sum = W.reduce((a, w, i) => a + (on[i] ? w : 0), 0);
-  const tilt = Math.max(-18, Math.min(18, (sum - target) * 3));
+  const mismatchTimerRef = useRef<number | null>(null);
 
-  const toggle = (i: number) => {
-    if (win) return;
-    const n = on.map((v, j) => (j === i ? !v : v));
-    setOn(n);
-    sfx.clank();
-    if (W.reduce((a, w, j) => a + (n[j] ? w : 0), 0) === target) {
-      setWin(true);
-      setTimeout(done, 650);
+  useEffect(() => {
+    return () => {
+      if (mismatchTimerRef.current !== null) clearTimeout(mismatchTimerRef.current);
+    };
+  }, []);
+
+  const pick = (i: number) => {
+    if (win || matched[i] || open.includes(i)) return;
+    const gem = cards[i];
+    sfx.note(gem);
+
+    if (open.length === 2) {
+      // Allow instant fast play: clear pending mismatch immediately and open this new card
+      if (mismatchTimerRef.current !== null) {
+        clearTimeout(mismatchTimerRef.current);
+        mismatchTimerRef.current = null;
+      }
+      setOpen([i]);
+      return;
+    }
+
+    if (open.length === 0) {
+      setOpen([i]);
+      return;
+    }
+
+    const first = open[0];
+    setMoves((m) => m + 1);
+    if (cards[first] === gem) {
+      const nextMatched = matched.map((v, j) => v || j === first || j === i);
+      setMatched(nextMatched);
+      setOpen([]);
+      sfx.tick();
+      if (nextMatched.every(Boolean)) {
+        setWin(true);
+        setTimeout(done, 480);
+      }
+    } else {
+      setOpen([first, i]);
+      mismatchTimerRef.current = window.setTimeout(() => {
+        setOpen([]);
+        mismatchTimerRef.current = null;
+      }, 520);
     }
   };
 
+  const pairsLeft = matched.filter((v) => !v).length / 2;
+
   return (
-    <div dir="ltr" className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-5">
-      <div className="relative w-[min(215px,52dvh)] aspect-[916/863] shrink-0">
-        <img
-          src="/sprites/puzzle_scale.png"
-          alt=""
-          aria-hidden="true"
-          className="w-full h-full object-contain pointer-events-none drop-shadow-[0_10px_24px_rgba(0,0,0,0.65)]"
-        />
-
-        <svg
-          viewBox="0 0 100 100"
-          className="absolute left-1/2 top-[19%] w-12 sm:w-14 h-12 sm:h-14 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
-          aria-hidden="true"
-        >
-          <g style={{ transform: `rotate(${tilt}deg)`, transformOrigin: "50px 50px", transition: "transform 0.45s cubic-bezier(.3,1.5,.5,1)" }}>
-            <polygon points="50,10 46,48 54,48" fill={sum === target ? "#7fffa0" : "#ffcf7a"} stroke="#1d1208" strokeWidth="1.5" />
-            <circle cx="50" cy="50" r="5" fill={sum === target ? "#7fffa0" : "#ffd27a"} />
-          </g>
-        </svg>
-
-        <div
-          className="absolute left-[11%] top-[44%] w-[18%] flex flex-col items-center justify-end pointer-events-none transition-transform duration-450"
-          style={{ transform: `translateY(${Math.max(-8, Math.min(8, (target - sum) * 1.1))}px)` }}
-        >
-          <div className="relative flex flex-col items-center">
-            <img src="/sprites/puzzle_weight_2.png" alt="" className="w-7 sm:w-8 h-9 sm:h-10 object-contain drop-shadow" />
-            <span className="-mt-3 px-1.5 py-0.5 rounded bg-[#14202e]/90 border border-sky-200/70 text-[11px] font-black text-white tabular-nums">
-              {fa(target)}
-            </span>
-          </div>
-        </div>
-
-        <div
-          className="absolute right-[8%] top-[47%] w-[24%] h-10 flex items-end justify-center gap-0.5 pointer-events-none transition-transform duration-450"
-          style={{ transform: `translateY(${Math.max(-8, Math.min(8, (sum - target) * 1.1))}px)` }}
-        >
-          {W.map((w, i) =>
-            on[i] ? (
-              <img
-                key={i}
-                src={WEIGHT_SPRITE(w)}
-                alt=""
-                className="object-contain drop-shadow"
-                style={{ height: w >= 5 ? 32 : w >= 2 ? 26 : 20 }}
-              />
-            ) : null,
-          )}
-        </div>
+    <div dir="ltr" className="flex flex-col items-center justify-center gap-2.5 w-full h-full">
+      <div dir="rtl" className="text-xs sm:text-sm text-sky-200/85 tabular-nums">
+        جفت‌های باقی‌مانده: {fa(pairsLeft)} · حرکت‌ها: {fa(moves)}
       </div>
-
-      <div className="flex flex-col items-center gap-2">
-        <div dir="rtl" className={`text-sm sm:text-base font-bold tabular-nums ${sum === target ? "text-emerald-300" : "text-sky-200"}`}>
-          هدف: {fa(target)} | کفهٔ راست: {fa(sum)}
-        </div>
-        <div className="flex gap-1.5 flex-wrap justify-center max-w-[270px]">
-          {W.map((w, i) => (
+      <div className="grid grid-cols-4 gap-2.5 sm:gap-4 w-[min(560px,calc((100dvh-185px)*1.9),86vw)] max-w-full">
+        {cards.map((gem, i) => {
+          const isMatched = matched[i];
+          const isFlipped = isMatched || open.includes(i);
+          const sp = ECHO_SPRITES[gem];
+          return (
             <button
               key={i}
               type="button"
-              onClick={() => toggle(i)}
-              className={`w-11 h-12 sm:w-12 sm:h-14 rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 font-black transition-all active:scale-90 cursor-pointer ${
-                on[i]
-                  ? "bg-sky-300/25 border-sky-200 text-white -translate-y-0.5 shadow-[0_0_12px_rgba(125,211,252,0.45)]"
-                  : "bg-black/45 border-sky-900/70 text-sky-200"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                pick(i);
+              }}
+              onClick={(e) => {
+                if (e.detail === 0) pick(i);
+              }}
+              aria-label={isFlipped ? sp.name : `نشانِ بسته ${i + 1}`}
+              className={`aspect-square rounded-2xl border-2 p-2 sm:p-3 transition-all duration-150 cursor-pointer flex items-center justify-center relative overflow-hidden ${
+                isMatched
+                  ? `bg-[#162238]/90 ${sp.border} scale-[0.98]`
+                  : isFlipped
+                    ? `bg-[#1a1830]/95 ${sp.border} -translate-y-0.5`
+                    : "bg-[#0d1424]/90 border-amber-300/35 hover:border-amber-200/70 active:scale-92"
               }`}
+              style={{
+                boxShadow: isFlipped
+                  ? `0 0 18px ${sp.glow}, inset 0 0 14px ${sp.glow}`
+                  : "inset 0 2px 10px rgba(0,0,0,0.75)",
+              }}
             >
-              <img src={WEIGHT_SPRITE(w)} alt="" aria-hidden="true" className="h-6 sm:h-7 object-contain pointer-events-none" />
-              <span className="text-[11px] leading-none tabular-nums">{fa(w)}</span>
+              {isFlipped ? (
+                <img
+                  src={sp.src}
+                  alt=""
+                  aria-hidden="true"
+                  className="w-full h-full object-contain pointer-events-none"
+                  style={{ filter: `drop-shadow(0 0 10px ${sp.glow})` }}
+                />
+              ) : (
+                <img
+                  src="/sprites/astrolabe_crest.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="w-3/4 h-3/4 object-contain opacity-45 pointer-events-none"
+                />
+              )}
             </button>
-          ))}
-        </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -583,8 +618,8 @@ function LightPath({ done }: P) {
   }, [hit, win, done]);
 
   return (
-    <div dir="ltr" className="flex flex-col items-center">
-      <svg viewBox={`-30 0 ${N * S + 40} ${N * S}`} className="w-[min(325px,54dvh)] h-auto">
+    <div dir="ltr" className="flex flex-col items-center justify-center w-full h-full">
+      <svg viewBox={`-30 0 ${N * S + 40} ${N * S}`} className="w-[min(420px,calc((100dvh-160px)*1.13),78vw)] h-auto max-h-full">
         {Array.from({ length: N * N }, (_, i) => (
           <rect key={i} x={(i % N) * S + 2} y={Math.floor(i / N) * S + 2} width={S - 4} height={S - 4} rx={6} fill="#181228" stroke="#3a2f50" />
         ))}
@@ -604,7 +639,8 @@ function LightPath({ done }: P) {
           return (
             <g
               key={k}
-              onClick={() => {
+              onPointerDown={(e) => {
+                e.preventDefault();
                 if (!win) {
                   setM((o) => ({ ...o, [k]: o[k] === "/" ? "\\" : "/" }));
                   sfx.click();
@@ -613,7 +649,7 @@ function LightPath({ done }: P) {
               className="cursor-pointer"
             >
               <rect x={cc * S + 4} y={rr * S + 4} width={S - 8} height={S - 8} rx={6} fill="rgba(214,168,255,0.1)" />
-              <g style={{ transform: `translate(${cc * S + S / 2}px,${rr * S + S / 2}px) rotate(${v === "/" ? -45 : 45}deg)`, transition: "transform 0.18s" }}>
+              <g style={{ transform: `translate(${cc * S + S / 2}px,${rr * S + S / 2}px) rotate(${v === "/" ? -45 : 45}deg)`, transition: "transform 0.14s" }}>
                 <image href="/sprites/puzzle_mirror.png" x={-23} y={-7} width={46} height={14} preserveAspectRatio="none" />
               </g>
             </g>
@@ -625,13 +661,6 @@ function LightPath({ done }: P) {
 }
 
 /* ---------------- Echo (Simon) ---------------- */
-const ECHO_SPRITES = [
-  { src: "/sprites/puzzle_echo_0.png", glow: "rgba(255, 110, 95, 0.85)", name: "سرخ" },
-  { src: "/sprites/puzzle_echo_1.png", glow: "rgba(110, 205, 255, 0.85)", name: "آبی" },
-  { src: "/sprites/puzzle_echo_2.png", glow: "rgba(255, 205, 95, 0.85)", name: "طلایی" },
-  { src: "/sprites/puzzle_echo_3.png", glow: "rgba(195, 140, 255, 0.85)", name: "بنفش" },
-];
-
 function Echo({ done }: P) {
   const [startLen] = useState(() => 2 + rand(2));
   const [maxLen] = useState(() => startLen + 2);
@@ -667,7 +696,7 @@ function Echo({ done }: P) {
     if (phase !== "input" || win) return;
     setLit(v);
     sfx.note(v);
-    setTimeout(() => setLit(-1), 200);
+    setTimeout(() => setLit(-1), 180);
     if (seq[idx] !== v) {
       sfx.fail();
       setBad(true);
@@ -691,23 +720,29 @@ function Echo({ done }: P) {
   };
 
   return (
-    <div dir="ltr" className={`flex flex-col items-center gap-2 ${bad ? "shake" : ""}`}>
+    <div dir="ltr" className={`flex flex-col items-center justify-center gap-2.5 w-full h-full ${bad ? "shake" : ""}`}>
       <div dir="rtl" className="text-xs sm:text-sm text-violet-200/80 tabular-nums">
-        {phase === "show" ? "گوش کن و ببین..." : `تکرار کن: ${fa(idx)}/${fa(seq.length)}`} | دور {fa(seq.length - startLen + 1)}/{fa(maxLen - startLen + 1)}
+        {phase === "show" ? "گوش کن و ببین..." : `تکرار کن: ${fa(idx)}/${fa(seq.length)}`} · دور {fa(seq.length - startLen + 1)}/{fa(maxLen - startLen + 1)}
       </div>
-      <div className="grid grid-cols-2 gap-2 w-[min(195px,44dvh)] max-w-full">
+      <div className="grid grid-cols-2 gap-3 w-[min(320px,calc(100dvh-195px),72vw)] max-w-full">
         {ECHO_SPRITES.map((p, i) => {
           const active = lit === i;
           return (
             <button
               key={i}
               type="button"
-              onClick={() => press(i)}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                press(i);
+              }}
+              onClick={(e) => {
+                if (e.detail === 0) press(i);
+              }}
               aria-label={`نشانه ${p.name}`}
-              className="aspect-square rounded-2xl p-1.5 transition-all duration-100 active:scale-95 cursor-pointer flex items-center justify-center"
+              className="aspect-square rounded-2xl p-2 transition-all duration-100 active:scale-95 cursor-pointer flex items-center justify-center"
               style={{
                 transform: active ? "scale(1.06)" : "scale(1)",
-                filter: active ? `brightness(1.35) drop-shadow(0 0 16px ${p.glow})` : "brightness(0.72)",
+                filter: active ? `brightness(1.35) drop-shadow(0 0 16px ${p.glow})` : "brightness(0.76)",
               }}
             >
               <img src={p.src} alt="" aria-hidden="true" className="w-full h-full object-contain pointer-events-none" />
@@ -719,9 +754,7 @@ function Echo({ done }: P) {
   );
 }
 
-/* ---------------- Order (breath) ---------------- */
-const VIAL_CROP_TOP = [100, 68, 54, 40, 0];
-
+/* ---------------- Order (Potion Chalices) ---------------- */
 function Order({ done }: P) {
   const [desc] = useState(() => Math.random() > 0.5);
   const targetArr = desc ? [4, 3, 2, 1, 0] : [0, 1, 2, 3, 4];
@@ -741,6 +774,10 @@ function Order({ done }: P) {
       sfx.click();
       return;
     }
+    if (sel === i) {
+      setSel(-1);
+      return;
+    }
     const a = [...arr];
     [a[sel], a[i]] = [a[i], a[sel]];
     setArr(a);
@@ -753,42 +790,37 @@ function Order({ done }: P) {
   };
 
   return (
-    <div className="flex flex-col items-center gap-2.5">
-      <div className="text-xs sm:text-sm text-violet-200/85">
+    <div className="flex flex-col items-center justify-center gap-3 w-full h-full">
+      <div className="text-xs sm:text-base text-violet-200/90 font-bold">
         {desc ? "از راست به چپ، از پُر تا تهی بچین" : "از راست به چپ، از تهی تا پُر بچین"}
       </div>
-      <div className="flex gap-2.5 sm:gap-4">
+      <div className="flex items-center justify-center gap-2.5 sm:gap-5">
         {arr.map((v, i) => (
           <button
             key={i}
             type="button"
-            onClick={() => click(i)}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              click(i);
+            }}
+            onClick={(e) => {
+              if (e.detail === 0) click(i);
+            }}
             aria-label={`جام معجون ${i + 1}`}
-            className={`relative w-[min(58px,14vw)] h-[min(88px,26dvh)] sm:w-20 sm:h-28 md:w-24 md:h-36 rounded-xl border-2 p-1.5 sm:p-2 flex items-center justify-center transition-all cursor-pointer ${
+            className={`relative w-[min(118px,16vw)] h-[min(230px,calc(100dvh-190px))] rounded-2xl border-2 p-2 sm:p-3 flex items-center justify-center transition-all duration-120 cursor-pointer ${
               sel === i
-                ? "border-amber-300 -translate-y-1.5 bg-amber-200/15 shadow-[0_0_14px_rgba(255,210,122,0.55)]"
+                ? "border-amber-300 -translate-y-2 bg-amber-200/15 shadow-[0_0_16px_rgba(255,210,122,0.6)]"
                 : v === targetArr[i] && win
                   ? "border-emerald-300 bg-emerald-400/15"
-                  : "border-violet-400/40 bg-black/40"
+                  : "border-violet-400/40 bg-black/45"
             }`}
           >
-            <div className="relative w-full h-full">
-              <img
-                src="/sprites/puzzle_vial_empty.png"
-                alt=""
-                aria-hidden="true"
-                className="w-full h-full object-contain pointer-events-none"
-              />
-              {v > 0 && (
-                <img
-                  src="/sprites/puzzle_vial_full.png"
-                  alt=""
-                  aria-hidden="true"
-                  className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-                  style={{ clipPath: `inset(${VIAL_CROP_TOP[v]}% 0 0 0)` }}
-                />
-              )}
-            </div>
+            <img
+              src={`/sprites/puzzle_vial_${v}.png`}
+              alt=""
+              aria-hidden="true"
+              className="w-full h-full object-contain pointer-events-none drop-shadow-[0_4px_12px_rgba(168,85,247,0.3)]"
+            />
           </button>
         ))}
       </div>
@@ -796,16 +828,16 @@ function Order({ done }: P) {
   );
 }
 
-/* ---------------- Pulse ---------------- */
+/* ---------------- Pulse (Zero React RAF setState lag + full-surface tap) ---------------- */
 function Pulse({ done }: P) {
   const [initCfg] = useState(() => ({
-    speed: 1.45 + Math.random() * 0.45,
-    zone: { c: -45 + Math.random() * 90, w: 30 + rand(7) },
+    speed: 1.45 + Math.random() * 0.4,
+    zone: { c: -45 + Math.random() * 90, w: 32 + rand(7) },
   }));
-  const [angle, setAngle] = useState(0);
   const [streak, setStreak] = useState(0);
   const [zone, setZone] = useState(initCfg.zone);
   const [flash, setFlash] = useState<"" | "ok" | "bad">("");
+  const needleRef = useRef<SVGGElement>(null);
   const st = useRef({
     t: Math.random() * 2,
     speed: initCfg.speed,
@@ -823,7 +855,9 @@ function Pulse({ done }: P) {
       s.t += ((now - last) / 1000) * s.speed;
       last = now;
       s.angle = Math.sin(s.t * 2) * 70;
-      setAngle(s.angle);
+      if (needleRef.current) {
+        needleRef.current.setAttribute("transform", `rotate(${s.angle.toFixed(2)} 150 167)`);
+      }
       raf = requestAnimationFrame(f);
     };
     raf = requestAnimationFrame(f);
@@ -843,18 +877,18 @@ function Pulse({ done }: P) {
         setTimeout(done, 450);
         return;
       }
-      s.speed += 0.3;
-      s.zone = { c: -54 + Math.random() * 108, w: Math.max(20, s.zone.w - 5) };
+      s.speed += 0.28;
+      s.zone = { c: -54 + Math.random() * 108, w: Math.max(22, s.zone.w - 4) };
     } else {
       s.streak = 0;
       sfx.fail();
       setFlash("bad");
       s.speed = initCfg.speed;
-      s.zone = { c: -50 + Math.random() * 100, w: 32 };
+      s.zone = { c: -50 + Math.random() * 100, w: 34 };
     }
     setStreak(s.streak);
     setZone(s.zone);
-    setTimeout(() => setFlash(""), 250);
+    setTimeout(() => setFlash(""), 240);
   };
 
   useEffect(() => {
@@ -876,8 +910,26 @@ function Pulse({ done }: P) {
   };
 
   return (
-    <div dir="ltr" className={`flex flex-col items-center gap-1.5 ${flash === "bad" ? "shake" : ""}`}>
-      <div className="relative w-[min(340px,62dvh)] aspect-[3/2] cursor-pointer" onPointerDown={tap}>
+    <div
+      dir="ltr"
+      role="button"
+      tabIndex={0}
+      aria-label="ضربه برای تثبیت ضربان"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        tap();
+      }}
+      onKeyDown={(e) => {
+        if (e.code === "Space" || e.code === "Enter") {
+          e.preventDefault();
+          tap();
+        }
+      }}
+      className={`w-full h-full flex flex-col items-center justify-center gap-2 cursor-pointer select-none outline-none ${
+        flash === "bad" ? "shake" : ""
+      }`}
+    >
+      <div className="relative w-[min(480px,calc((100dvh-185px)*1.42),82vw)] aspect-[3/2]">
         <img
           src="/sprites/puzzle_pulse_dial.png"
           alt=""
@@ -885,10 +937,8 @@ function Pulse({ done }: P) {
           className="w-full h-full object-contain pointer-events-none drop-shadow-[0_6px_16px_rgba(0,0,0,0.65)]"
         />
         <svg viewBox="0 0 300 200" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-          {/* Uniform opaque track background covering baked highlight evenly */}
           <path d={arc(-78, 78, 111)} stroke="#281438" strokeWidth={24} strokeLinecap="butt" fill="none" />
           <path d={arc(-78, 78, 111)} stroke="#7b4b1e" strokeWidth={2} fill="none" opacity={0.45} />
-          {/* Active target sector: solid warm gold ONLY (never green) */}
           <path
             d={arc(zone.c - zone.w / 2, zone.c + zone.w / 2, 111)}
             stroke={flash === "ok" ? "#ffe99e" : "#ffb347"}
@@ -896,7 +946,7 @@ function Pulse({ done }: P) {
             strokeLinecap="butt"
             fill="none"
           />
-          <g style={{ transform: `rotate(${angle}deg)`, transformOrigin: "150px 167px" }}>
+          <g ref={needleRef} transform="rotate(0 150 167)">
             <polygon
               points="150,36 144,158 150,152 156,158"
               fill={flash === "bad" ? "#ff6a4a" : "#ffe8a6"}
@@ -907,15 +957,18 @@ function Pulse({ done }: P) {
           <circle cx={150} cy={167} r={11} fill="#d9a441" stroke="#3a200a" strokeWidth={2} />
         </svg>
       </div>
-      <div className="flex items-center gap-3">
-        <div className="flex gap-1.5">
+      <div dir="rtl" className="flex items-center gap-3">
+        <div dir="ltr" className="flex gap-2">
           {[0, 1, 2].map((i) => (
-            <span key={i} className={`w-4 h-4 rounded-full border-2 ${i < streak ? "bg-amber-300 border-amber-200" : "border-amber-200/40"}`} />
+            <span
+              key={i}
+              className={`w-4 h-4 rounded-full border-2 ${
+                i < streak ? "bg-amber-300 border-amber-200 shadow-[0_0_8px_#ffd27a]" : "border-amber-200/40"
+              }`}
+            />
           ))}
         </div>
-        <button type="button" onPointerDown={tap} className="btn btn-sm">
-          لمس کن
-        </button>
+        <span className="text-xs sm:text-sm text-amber-200/80">هر جای صفحه ضربه بزن</span>
       </div>
     </div>
   );
@@ -947,8 +1000,8 @@ function Mirror({ done }: P) {
   };
 
   return (
-    <div dir="ltr" className="relative flex items-center justify-center gap-2.5 sm:gap-3">
-      <div className="grid grid-cols-3 gap-1 w-[min(144px,32dvh)]">
+    <div dir="ltr" className="relative flex items-center justify-center gap-4 sm:gap-6 w-full h-full">
+      <div className="grid grid-cols-3 gap-1.5 w-[min(230px,calc((100dvh-165px)*0.68),35vw)]">
         {left.map((on, i) => (
           <div key={"l" + i} className="aspect-square rounded-lg overflow-hidden">
             <img
@@ -960,13 +1013,19 @@ function Mirror({ done }: P) {
           </div>
         ))}
       </div>
-      <div className="w-0.5 self-stretch border-l-2 border-dashed border-amber-200/80 shadow-[0_0_10px_#ffcf7a]" />
-      <div className="grid grid-cols-3 gap-1 w-[min(144px,32dvh)]">
+      <div className="w-0.5 self-stretch my-2 border-l-2 border-dashed border-amber-200/80 shadow-[0_0_10px_#ffcf7a]" />
+      <div className="grid grid-cols-3 gap-1.5 w-[min(230px,calc((100dvh-165px)*0.68),35vw)]">
         {right.map((on, i) => (
           <button
             key={"r" + i}
             type="button"
-            onClick={() => toggle(i)}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              toggle(i);
+            }}
+            onClick={(e) => {
+              if (e.detail === 0) toggle(i);
+            }}
             aria-label={`مربع آینه ${i + 1}`}
             className="aspect-square rounded-lg overflow-hidden cursor-pointer transition-transform active:scale-90"
           >
@@ -990,11 +1049,11 @@ const META: Record<PuzzleId, { title: string; hint: string }> = {
   lightsOff: { title: "نقشِ یخ و شیرها", hint: "هر شیر خودش و همسایه‌هایش را برمی‌گرداند. همه را خاموش کن." },
   lightsOn: { title: "ترک‌های یخ", hint: "هر ضربه ترک را به همسایه‌ها می‌برد. همه را روشن کن." },
   pipes: { title: "بخار", hint: "لوله‌ها را بچرخان تا بخار از کوره به دریچه برسد." },
-  scale: { title: "ترازوی یخی", hint: "وزنه‌های سمت راست را با کفهٔ چپ برابر کن." },
+  crests: { title: "نشانه‌های یخ‌زده", hint: "نشانه‌های بسته را باز کن و هر چهار جفتِ یکسان را پیدا کن." },
   lightpath: { title: "راهِ نور", hint: "آینه‌ها را بچرخان تا پرتو به بلور برسد." },
   echo: { title: "پژواکِ چهار پرده", hint: "دنبالهٔ نشانه‌ها را پس از نمایش تکرار کن." },
   order: { title: "جام‌های معجون", hint: "دو جامِ معجون را پشتِ هم لمس کن تا جابه‌جا شوند." },
-  pulse: { title: "ضربانِ گمشده", hint: "سوزن را سه بار روی بخشِ طلایی لمس کن." },
+  pulse: { title: "ضربانِ گمشده", hint: "سوزن را سه بار روی بخشِ طلایی با لمسِ صفحه متوقف کن." },
   mirror: { title: "خورشید نیمه است", hint: "نیمهٔ راست را قرینهٔ نیمهٔ چپ بساز." },
 };
 
@@ -1016,7 +1075,7 @@ export function PuzzleModal({ id, onSolve, onClose }: { id: PuzzleId; onSolve: (
     case "lightsOff": body = <Lights target={false} done={done} />; break;
     case "lightsOn": body = <Lights target={true} done={done} />; break;
     case "pipes": body = <Pipes done={done} />; break;
-    case "scale": body = <Scale done={done} />; break;
+    case "crests": body = <Crests done={done} />; break;
     case "lightpath": body = <LightPath done={done} />; break;
     case "echo": body = <Echo done={done} />; break;
     case "order": body = <Order done={done} />; break;
@@ -1032,7 +1091,7 @@ export function PuzzleModal({ id, onSolve, onClose }: { id: PuzzleId; onSolve: (
     >
       <div
         data-testid="puzzle-panel"
-        className="panel pop w-full h-full p-3 sm:p-6 relative overflow-hidden flex flex-col justify-between"
+        className="panel pop w-full h-full p-3 sm:p-5 relative overflow-hidden flex flex-col justify-between"
       >
         <div className="shrink-0">
           <div className="flex items-center justify-between gap-2 mb-1">
@@ -1046,7 +1105,7 @@ export function PuzzleModal({ id, onSolve, onClose }: { id: PuzzleId; onSolve: (
           </div>
           <p className="text-xs sm:text-sm text-amber-100/75 mb-1 leading-snug">{meta.hint}</p>
         </div>
-        <div className={`flex-1 min-h-0 flex items-center justify-center ${solved ? "opacity-60 pointer-events-none transition-opacity" : ""}`}>
+        <div className={`flex-1 min-h-0 flex items-center justify-center overflow-hidden ${solved ? "opacity-60 pointer-events-none transition-opacity" : ""}`}>
           {body}
         </div>
         {solved && (
