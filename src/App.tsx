@@ -24,12 +24,12 @@ type Ending = null | "cine" | "menu" | "watch" | "credits";
 const CH_NAMES = LEVELS.map((f) => f().name);
 const CH_GOALS = LEVELS.map((f) => f().goal);
 const END_LINES = [
-  { t: 0.5, s: "با تمامِ توان، کلیدِ کوکِ خورشید را در پیچِ عظیم می‌چرخانی..." },
-  { t: 2.8, s: "درست لحظه‌ای که خورشید به حرکت درمی‌آید، کوکِ خودت ناگهان خالی می‌شود..." },
-  { t: 5.9, s: "آرام فرو می‌افتی، و چرخِ خورشید بر فرازِ شهرِ خاموشِ ربات‌ها می‌تابد." },
-  { t: 9.8, s: "یخِ شهرِ ربات‌ها آب می‌شود و صفحه‌های خورشیدیِ آن‌ها از نو می‌درخشند." },
+  { t: 0.4, s: "کلیدِ کوک در جایگاهش گیر کرده است؛ بدونِ درنگ روی آن می‌پری تا جا بیفتد..." },
+  { t: 3.6, s: "با آخرین ضربه، کلید سرِ جایش قفل می‌شود و چرخِ دندهٔ خورشید می‌لرزد..." },
+  { t: 5.0, s: "هم‌زمان با حرکتِ خورشید، کوکِ خودت تمام می‌شود و آرام خاموش می‌شوی." },
+  { t: 9.2, s: "یخِ شهرِ ربات‌ها آب می‌شود و صفحه‌های خورشیدیِ آن‌ها از نو می‌درخشند." },
   { t: 13.6, s: "ربات‌ها در جای‌جایِ شهر بیدار می‌شوند و با حیرت به یکدیگر می‌نگرند؛ هیچ‌کدام نمی‌داند چگونه زنده شده است." },
-  { t: 17.5, s: "طلوعِ تازه آغاز شده و آخرین کوک وظیفه‌اش را به پایان رسانده است." },
+  { t: 18.4, s: "طلوعِ تازه آغاز شده و آخرین کوک وظیفه‌اش را به پایان رسانده است." },
 ];
 
 export default function App() {
@@ -124,15 +124,34 @@ export default function App() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const startMs = performance.now();
+    const MIN_LOAD_MS = 2000;
     let imgsDone = false;
     let fontsDone = typeof document.fonts === "undefined";
+    let minTimeDone = false;
+    let assetPct = 12;
     let unmounted = false;
+
     const maybeReady = () => {
-      if (!unmounted && imgsDone && fontsDone) {
+      if (!unmounted && imgsDone && fontsDone && minTimeDone) {
         setLoadPct(100);
         setAssetsReady(true);
       }
     };
+
+    const tickTimer = window.setInterval(() => {
+      if (unmounted) return;
+      const elapsed = performance.now() - startMs;
+      const timePct = Math.min(100, Math.round(12 + (elapsed / MIN_LOAD_MS) * 88));
+      const readyAssets = imgsDone && fontsDone ? 100 : assetPct;
+      setLoadPct(Math.min(readyAssets, timePct));
+      if (elapsed >= MIN_LOAD_MS) {
+        minTimeDone = true;
+        window.clearInterval(tickTimer);
+        maybeReady();
+      }
+    }, 45);
+
     if (!fontsDone) {
       document.fonts.ready.then(() => {
         fontsDone = true;
@@ -144,10 +163,14 @@ export default function App() {
     }
     const safetyTimer = window.setTimeout(() => {
       if (!unmounted) {
+        imgsDone = true;
+        fontsDone = true;
+        minTimeDone = true;
+        window.clearInterval(tickTimer);
         setLoadPct(100);
         setAssetsReady(true);
       }
-    }, 4500);
+    }, 5500);
 
     const g = new Game(canvas, {
       hud: (h) => setHud({ ...h, memories: [...h.memories] }),
@@ -183,7 +206,7 @@ export default function App() {
       endingTick: (t) => {
         if (st.current.ending !== "cine") return;
         setEndT((prev) => (Math.abs(t - prev) >= 0.08 ? t : prev));
-        if (t > 21.5) {
+        if (t > 23.2) {
           setEnding("menu");
           const g2 = gameRef.current!;
           syncBest(g2.run.score);
@@ -218,8 +241,7 @@ export default function App() {
       },
       loadProgress: (loaded, total, ready) => {
         if (unmounted) return;
-        const pct = Math.max(12, Math.min(99, Math.round((loaded / Math.max(1, total)) * 100)));
-        setLoadPct(ready ? (fontsDone ? 100 : 96) : pct);
+        assetPct = ready ? 100 : Math.max(12, Math.min(99, Math.round((loaded / Math.max(1, total)) * 100)));
         if (ready) {
           imgsDone = true;
           maybeReady();
@@ -254,6 +276,7 @@ export default function App() {
 
     return () => {
       unmounted = true;
+      window.clearInterval(tickTimer);
       window.clearTimeout(safetyTimer);
       g.destroy();
       window.removeEventListener("pointerdown", unlock);
@@ -438,20 +461,14 @@ export default function App() {
 
           <span className="relative z-10 h-2 shrink-0" aria-hidden="true" />
 
-          {/* Centerpiece rotating astrolabe medallion */}
+          {/* Centerpiece rotating astrolabe */}
           <div className="relative z-10 flex flex-col items-center justify-center">
-            <div className="relative w-24 h-24 sm:w-32 sm:h-32 rounded-full border-2 border-amber-300/45 bg-[#0a0d1a]/75 shadow-[0_0_48px_rgba(255,179,71,0.38),inset_0_0_24px_rgba(255,179,71,0.2)] flex items-center justify-center p-3 mb-2 sm:mb-3">
-              <div
-                aria-hidden="true"
-                className="absolute -inset-2 rounded-full border border-dashed border-amber-300/30 spin-slow"
-              />
-              <img
-                src="/sprites/astrolabe_crest.png"
-                alt=""
-                aria-hidden="true"
-                className="w-full h-full object-contain spin-slow drop-shadow-[0_0_22px_rgba(255,179,71,0.65)]"
-              />
-            </div>
+            <img
+              src="/sprites/astrolabe_crest.png"
+              alt=""
+              aria-hidden="true"
+              className="w-24 h-24 sm:w-32 sm:h-32 object-contain spin-slow drop-shadow-[0_0_28px_rgba(255,179,71,0.65)] mb-2 sm:mb-3"
+            />
             <h1 className="font-display text-3xl sm:text-5xl text-amber-100 leading-none drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)]">
               آخرین کوک
             </h1>
@@ -832,7 +849,7 @@ export default function App() {
               className="w-14 h-14 object-contain mx-auto mb-2 drop-shadow-[0_0_16px_rgba(214,168,255,0.75)]"
             />
             <div className="text-violet-300/80 text-sm">
-              {memory === 5 ? "پارهٔ پنهان" : `پارهٔ خاطره ${fa(memory)} از ${fa(4)}`}
+              {`پارهٔ خاطره ${fa(memory)} از ${fa(4)}`}
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-violet-100 my-1.5">{MEMORIES[memory].title}</h2>
             <p className="text-violet-50/90 text-sm sm:text-base leading-7">{MEMORIES[memory].text}</p>

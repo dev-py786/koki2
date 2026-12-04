@@ -161,10 +161,6 @@ export const MEMORIES: Record<number, { title: string; text: string }> = {
     title: "فنرِ محدود",
     text: "در طراحیِ بدنت نقصی هست: کوکِ سینه‌ات کوتاه و محدود ساخته شده است و نه توانِ بازگشت دارد و نه برای عمری طولانی کوک شده است.",
   },
-  5: {
-    title: "معنایِ کلید",
-    text: "دنده‌های کلیدِ بالای برج هم‌اندازهٔ سینهٔ تو نیست؛ این کوک و این سفر برای نجاتِ خودت نبوده، بلکه برای چرخاندنِ پیچِ عظیمِ خورشید بوده است.",
-  },
 };
 
 export const TRUTH =
@@ -501,8 +497,7 @@ export const LEVELS: Array<() => LevelDef> = [
       { id: "ch5-save-2", kind: "save", x: 2500, y: 445, w: 44, h: 60 },
       { id: "ch5-oil-3", kind: "oil", x: 2880, y: 212, w: 24, h: 30 },
       { id: "ch5-p2", kind: "puzzle", x: 3255, y: 375, w: 58, h: 65, puzzle: "pulse", unlockId: "ch5-exit", label: "ضربانِ گمشده" },
-      { id: "ch5-seal", kind: "seal", x: 3430, y: 384, w: 46, h: 56, requiresPuzzle: "ch5-p2", label: "مُهرِ حقیقت" },
-      { id: "ch5-mem-5", kind: "memory", x: 3545, y: 394, w: 34, h: 42, memoryId: 5, requiresPuzzle: "ch5-p2" },
+      { id: "ch5-seal", kind: "seal", x: 3445, y: 384, w: 46, h: 56, requiresPuzzle: "ch5-p2", label: "مُهرِ حقیقت" },
       { id: "ch5-exit", kind: "exit", x: 3670, y: 352, w: 64, h: 88, requiresPuzzle: "ch5-p2", label: "بامِ دلِ خورشید" },
     ],
     mainPuzzleId: "ch5-p2",

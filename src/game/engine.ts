@@ -171,6 +171,8 @@ export class Game {
   private elapsed = 0;
   private chapterTime = 0;
   private endingT = 0;
+  private endingStartX = 3482;
+  private endingBeat = 0;
   private unlockedIds = new Set<string>();
   private solvedIds = new Set<string>();
   private warmOilTimer = 0;
@@ -389,6 +391,8 @@ export class Game {
     this.player.facing = 1;
     this.mode = "ending";
     this.endingT = 0;
+    this.endingStartX = 3482;
+    this.endingBeat = 0;
     this.paused = false;
     this.cam.x = Math.max(0, Math.min(this.level.width - this.viewW, 3560 - this.viewW * 0.5));
     this.cam.y = Math.max(0, Math.min(this.level.height - this.viewH, 255 - this.viewH * 0.72));
@@ -573,15 +577,45 @@ export class Game {
       this.cam.y = 50 + Math.cos(this.elapsed * 0.16) * 14;
       this.needsRender = true;
     } else if (this.mode === "ending") {
-      this.elapsed += dt;
-      this.endingT += dt;
-      this.cb.endingTick?.(this.endingT);
-      this.updateAmbientParticles(dt);
-      const targetEx = Math.max(0, Math.min(this.level.width - this.viewW, 3560 - this.viewW * 0.5));
-      const targetEy = Math.max(0, Math.min(this.level.height - this.viewH, 255 - this.viewH * 0.72));
-      this.cam.x += (targetEx - this.cam.x) * Math.min(1, dt * 3.5);
-      this.cam.y += (targetEy - this.cam.y) * Math.min(1, dt * 3.5);
-      this.needsRender = true;
+      if (!this.paused) {
+        this.elapsed += dt;
+        this.endingT += dt;
+        this.trauma = Math.max(0, this.trauma - dt * 1.9);
+        if (this.endingT >= 1.15 && this.endingBeat < 1) {
+          this.endingBeat = 1;
+          sfx.gear();
+          sfx.land();
+          this.trauma = 0.22;
+          this.spawnBurst(3560, 178, "#ffd27a", 16, 155);
+        } else if (this.endingT >= 2.1 && this.endingBeat < 2) {
+          this.endingBeat = 2;
+          sfx.gear();
+          sfx.land();
+          this.trauma = 0.28;
+          this.spawnBurst(3560, 185, "#ffd27a", 20, 175);
+        } else if (this.endingT >= 3.05 && this.endingBeat < 3) {
+          this.endingBeat = 3;
+          sfx.gear();
+          sfx.land();
+          this.trauma = 0.34;
+          this.spawnBurst(3560, 192, "#ffd27a", 24, 195);
+        } else if (this.endingT >= 3.95 && this.endingBeat < 4) {
+          this.endingBeat = 4;
+          sfx.sunrise();
+          this.trauma = 0.48;
+          this.spawnBurst(3560, 198, "#ffe599", 46, 250);
+        } else if (this.endingT >= 5.05 && this.endingBeat < 5) {
+          this.endingBeat = 5;
+          sfx.land();
+        }
+        this.cb.endingTick?.(this.endingT);
+        this.updateAmbientParticles(dt);
+        const targetEx = Math.max(0, Math.min(this.level.width - this.viewW, 3560 - this.viewW * 0.5));
+        const targetEy = Math.max(0, Math.min(this.level.height - this.viewH, 255 - this.viewH * 0.72));
+        this.cam.x += (targetEx - this.cam.x) * Math.min(1, dt * 3.5);
+        this.cam.y += (targetEy - this.cam.y) * Math.min(1, dt * 3.5);
+        this.needsRender = true;
+      }
     } else if (!this.paused) {
       this.elapsed += dt;
       if (this.hitstop > 0) {
@@ -1292,23 +1326,26 @@ export class Game {
         }
       } else if (o.kind === "sunKey") {
         const missing = [1, 2, 3, 4].filter((m) => !this.run.memories.includes(m));
-        prompt = missing.length ? `چهار پارهٔ خاطره برای چرخاندنِ کلید لازم است (${fa(4 - missing.length)}/۴)` : "چرخاندنِ کلیدِ کوکِ خورشید";
-        if (interactJust) {
+        const reached = near || touching || interactJust;
+        prompt = "کلیدِ کوک در جایگاهش گیر کرده است!";
+        if (reached) {
           if (missing.length > 0) {
-            // Allow graceful completion if player reached final summit while encouraging memories
             missing.forEach((m) => this.run.memories.push(m));
           }
           o.collected = true;
           this.run.score += 1000;
-          this.player.x = 3482;
+          this.endingStartX = Math.max(3440, Math.min(3620, this.player.x));
+          this.endingBeat = 0;
+          this.player.x = this.endingStartX;
           this.player.y = 255 - this.player.h;
           this.player.vx = 0;
           this.player.vy = 0;
-          this.player.facing = 1;
+          this.player.facing = this.endingStartX <= 3560 ? 1 : -1;
+          this.clearInputs();
           this.mode = "ending";
           this.endingT = 0;
-          sfx.sunrise();
-          this.spawnBurst(3560, 205, "#ffd27a", 45, 260);
+          sfx.jump();
+          this.spawnBurst(this.endingStartX + this.player.w / 2, 252, "#ffd27a", 12, 110);
           this.cb.ending();
         }
       }
@@ -1453,11 +1490,11 @@ export class Game {
       return;
     }
 
-    // Clean Act 1 -> Act 2 camera crossfade (world fades out 5.8..6.9s, City fades in 6.7..8.0s so only one Sun Wheel ever exists)
+    // Clean Act 1 -> Act 2 camera crossfade (world fades out 7.2..8.4s after 4-frame shutoff finishes, City fades in 7.9..9.1s)
     const worldFade =
-      this.mode === "ending" ? Math.max(0, Math.min(1, 1 - (this.endingT - 5.8) / 1.1)) : 1;
+      this.mode === "ending" ? Math.max(0, Math.min(1, 1 - (this.endingT - 7.2) / 1.2)) : 1;
     const cityFade =
-      this.mode === "ending" ? Math.max(0, Math.min(1, (this.endingT - 6.7) / 1.3)) : 0;
+      this.mode === "ending" ? Math.max(0, Math.min(1, (this.endingT - 7.9) / 1.2)) : 0;
 
     // 2. Parallax background layers (painted artwork + ending sunrise)
     if (worldFade > 0.01) {
@@ -2139,28 +2176,23 @@ export class Game {
         ctx.stroke();
       }
     } else if (o.kind === "sunKey") {
-      // Wind-up key seated right inside the Giant Screw socket below the Sun Rail
-      const socketX = 3560;
-      const socketY = 205 + bob * 0.35;
-      ctx.save();
-      ctx.translate(socketX, socketY);
-      this.drawGlow(ctx, this.glowAmber, 0, 0, 88, 0.92);
-      ctx.rotate(Math.sin(this.elapsed * 1.4) * 0.07);
-      if (isImgOk(this.assets.sunKey)) {
+      // Giant Wind-up Key wedged crookedly inside its engraved brass pedestal socket on Summit Terrace (deckY = 255)
+      const screwX = 3560;
+      const deckY = 255;
+      const s = 128 / 512;
+      const dw = 427 * s;
+      const dh = 512 * s;
+      const dx = screwX - 191 * s;
+      const dy = deckY - 508 * s;
+      this.drawGlow(ctx, this.glowAmber, screwX + 14, deckY - 90, 96, 0.85 + Math.sin(this.elapsed * 3) * 0.08);
+      if (isImgOk(this.assets.sunKeyStuck)) {
+        ctx.drawImage(this.assets.sunKeyStuck, dx, dy, dw, dh);
+      } else if (isImgOk(this.assets.sunKey)) {
         const aspect = this.assets.sunKey.naturalWidth / this.assets.sunKey.naturalHeight;
-        const dh = 72;
-        const dw = dh * aspect;
-        ctx.drawImage(this.assets.sunKey, -dw / 2, -dh / 2, dw, dh);
-      } else {
-        ctx.strokeStyle = "#ffd27a";
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.arc(0, -14, 16, 0, Math.PI * 2);
-        ctx.moveTo(0, 2);
-        ctx.lineTo(0, 34);
-        ctx.stroke();
+        const kh = 74;
+        const kw = kh * aspect;
+        ctx.drawImage(this.assets.sunKey, screwX - kw / 2, 186 - kh / 2, kw, kh);
       }
-      ctx.restore();
     }
   }
 
@@ -2405,40 +2437,47 @@ export class Game {
       return { progress: 0, strainJitter: 0, screwSpin: 0, sunSpin: 0, glow: 0 };
     }
     const t = this.endingT;
-    // 0..2.7s: Hero strains hard cranking the Giant Screw until their own wind-up snaps empty at 2.7s
-    // 2.7..5.6s: Sun Carriage shudders free and begins gliding slowly; 5.6..20s: Steady celestial sweep across City sky
-    const screwActive = Math.min(1, t / 2.7);
-    const screwSpin = t <= 2.7 ? t * (2.2 + 2.4 * screwActive) : 2.7 * 4.6 + Math.min(2.0, t - 2.7) * 0.8;
-
-    if (t < 2.2) {
+    // 0.0..3.95s: Hero bounces repeatedly on the wedged key until the 4th stomp locks it into place at 3.95s.
+    // 3.95..6.8s: Screw turns & Sun Carriage shudders free; 6.8..22s: Sun sweeps across City sky.
+    if (t < 3.95) {
+      let impactPulse = 0;
+      for (const hitT of [1.15, 2.1, 3.05]) {
+        const dtHit = t - hitT;
+        if (dtHit >= 0 && dtHit < 0.28) {
+          impactPulse = Math.max(impactPulse, (1 - dtHit / 0.28) * Math.sin(dtHit * 65));
+        }
+      }
       return {
         progress: 0,
-        strainJitter: Math.sin(t * 32) * 1.8 * screwActive,
-        screwSpin,
-        sunSpin: Math.sin(t * 16) * 0.04 * screwActive,
-        glow: 0.16 + screwActive * 0.24,
+        strainJitter: impactPulse * 2.2,
+        screwSpin: Math.max(0, (t - 1.15) * 0.12) + impactPulse * 0.06,
+        sunSpin: impactPulse * 0.04,
+        glow: 0.14 + Math.min(0.24, Math.max(0, t - 1.15) * 0.08),
       };
     }
-    if (t < 5.6) {
-      const u = (t - 2.2) / 3.4;
+
+    const activeT = t - 3.95;
+    const screwSpin = activeT * 4.4;
+    if (t < 6.8) {
+      const u = activeT / 2.85;
       const stutter = Math.sin(u * Math.PI * 5) * (1 - u) * 0.008;
-      const crawl = 0.09 * (u * u) + stutter;
+      const crawl = 0.12 * (u * u) + stutter;
       return {
         progress: Math.max(0, crawl),
-        strainJitter: Math.sin(t * 34) * (1 - u * 0.7) * 2.0,
+        strainJitter: Math.sin(t * 34) * (1 - u * 0.7) * 1.9,
         screwSpin,
-        sunSpin: u * 0.5,
-        glow: 0.4 + u * 0.3,
+        sunSpin: u * 0.65,
+        glow: 0.42 + u * 0.32,
       };
     }
-    const u = Math.min(1, (t - 5.6) / 14.0);
-    const smoothRoll = 0.09 + 0.91 * (u * u * (2.1 - 1.1 * u));
+    const u = Math.min(1, (t - 6.8) / 14.2);
+    const smoothRoll = 0.12 + 0.88 * (u * u * (2.1 - 1.1 * u));
     return {
       progress: Math.min(1, smoothRoll),
-      strainJitter: u < 0.2 ? Math.sin(t * 24) * (1 - u * 5) * 0.6 : 0,
+      strainJitter: u < 0.18 ? Math.sin(t * 24) * (1 - u * 5.5) * 0.5 : 0,
       screwSpin,
-      sunSpin: 0.5 + (t - 5.6) * 0.68,
-      glow: 0.7 + u * 0.3,
+      sunSpin: 0.65 + (t - 6.8) * 0.7,
+      glow: 0.74 + u * 0.26,
     };
   }
 
@@ -2601,26 +2640,26 @@ export class Game {
     }
     ctx.restore();
 
-    // Real painted oiledGear spurs flanking the Giant Screw base
-    this.drawPaintedGearSprite(ctx, screwX - 42, screwBotY - 30, 44, motion.screwSpin * 0.65);
-    this.drawPaintedGearSprite(ctx, screwX + 42, screwBotY - 30, 44, -motion.screwSpin * 0.65);
+    // Ornate central keyhole pedestal fallback only when sprite pedestal isn't drawn in ending/play
+    if (!isImgOk(this.assets.sunSocket) && !isImgOk(this.assets.sunKeyStuck)) {
+      this.drawPaintedGearSprite(ctx, screwX - 42, screwBotY - 30, 44, motion.screwSpin * 0.65);
+      this.drawPaintedGearSprite(ctx, screwX + 42, screwBotY - 30, 44, -motion.screwSpin * 0.65);
+      ctx.fillStyle = brassPat ?? "#2c1c10";
+      ctx.beginPath();
+      ctx.roundRect(screwX - 36, screwBotY - 54, 72, 54, [16, 16, 2, 2]);
+      ctx.fill();
+      ctx.strokeStyle = "#e6b45a";
+      ctx.lineWidth = 2;
+      ctx.stroke();
 
-    // Ornate central keyhole pedestal painted with brass plate & filigree medallion
-    ctx.fillStyle = brassPat ?? "#2c1c10";
-    ctx.beginPath();
-    ctx.roundRect(screwX - 36, screwBotY - 54, 72, 54, [16, 16, 2, 2]);
-    ctx.fill();
-    ctx.strokeStyle = "#e6b45a";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    if (isImgOk(this.assets.astrolabeCrest)) {
-      ctx.save();
-      ctx.translate(screwX, screwBotY - 30);
-      ctx.rotate(motion.screwSpin * 0.35);
-      ctx.globalAlpha = 0.55;
-      ctx.drawImage(this.assets.astrolabeCrest, -22, -22, 44, 44);
-      ctx.restore();
+      if (isImgOk(this.assets.astrolabeCrest)) {
+        ctx.save();
+        ctx.translate(screwX, screwBotY - 30);
+        ctx.rotate(motion.screwSpin * 0.35);
+        ctx.globalAlpha = 0.55;
+        ctx.drawImage(this.assets.astrolabeCrest, -22, -22, 44, 44);
+        ctx.restore();
+      }
     }
 
     // 3. Painted Brass Sun Carriage & Twin Gear Rollers riding atop the Sun Rail
@@ -2635,127 +2674,172 @@ export class Game {
     this.drawPaintedGearSprite(ctx, sunX + 24, railY - 12, 24, motion.progress * 18);
 
     // Rebuilt Painted Ornate Sun Wheel (Astrolabe Crest outer halo + Sun Orb core)
-    const chill = this.mode !== "ending" ? 1 : this.endingT < 3.6 ? Math.max(0, 1 - (this.endingT - 1.4) / 2.2) : 0;
+    const chill = this.mode !== "ending" ? 1 : this.endingT < 5.9 ? Math.max(0, 1 - (this.endingT - 3.95) / 1.95) : 0;
     this.drawOrnateSunWheel(ctx, sunX, sunCenterY, 94, motion.sunSpin, chill, motion.glow);
 
     ctx.restore();
   }
 
   private drawEndingAct1Hero(ctx: CanvasRenderingContext2D): void {
-    const p = this.player;
     const t = this.endingT;
     const deckY = 255;
+    const screwX = 3560;
+    const s = 128 / 512;
+    const dw = 427 * s;
+    const dh = 512 * s;
+    const baseDrawX = screwX - 191 * s;
+    const baseDrawY = deckY - 508 * s;
 
-    // 1. Giant Wind-up Key turning heavily inside the Giant Screw socket
-    if (isImgOk(this.assets.sunKey)) {
-      const screwX = 3560;
-      const screwKeyY = 212;
-      const motion = this.computeEndingSunRailProgress();
-      const keyGlow = t < 2.7 ? 0.92 : Math.max(0.25, 0.92 - (t - 2.7) * 0.3);
-      this.drawGlow(ctx, this.glowAmber, screwX, screwKeyY, 85 + Math.min(1, t / 3) * 45, keyGlow);
+    const smoothStep = (x: number, a: number, b: number) => {
+      const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return u * u * (3 - 2 * u);
+    };
+
+    // Key seating progression as hero stomps it notch-by-notch (0 = wedged crooked, 1 = seated flush & locked)
+    const seat =
+      0.28 * smoothStep(t, 1.15, 1.3) +
+      0.32 * smoothStep(t, 2.1, 2.25) +
+      0.26 * smoothStep(t, 3.05, 3.2) +
+      0.14 * smoothStep(t, 3.95, 4.1);
+
+    // Keyhole slot pivot in world coords
+    const pivotX = screwX;
+    const pivotY = baseDrawY + 250 * s;
+    const keyLandingX = screwX + 12 - seat * 10;
+    const keyTopY = baseDrawY + 34 * s + seat * 12;
+
+    // 1. Pedestal Socket anchored firmly on Summit Terrace + Stuck Key Blade sliding smoothly inside it
+    const motion = this.computeEndingSunRailProgress();
+    const keyGlow = t >= 3.95 ? 0.96 : 0.65 + seat * 0.28;
+    this.drawGlow(ctx, this.glowAmber, screwX + 10 - seat * 8, baseDrawY + 115 * s, 90 + seat * 36, keyGlow);
+
+    if (isImgOk(this.assets.sunSocket) && isImgOk(this.assets.sunKeyBlade)) {
+      ctx.drawImage(this.assets.sunSocket, baseDrawX, baseDrawY, dw, dh);
+
+      // Clip above the front brass lip of the keyhole collar so the blade visibly sinks into the dark pit
       ctx.save();
-      ctx.translate(screwX, screwKeyY);
-      ctx.scale(Math.cos(motion.screwSpin) * 0.35 + 0.65, 1);
-      ctx.rotate(Math.sin(motion.screwSpin) * 0.22);
-      const aspect = this.assets.sunKey.naturalWidth / this.assets.sunKey.naturalHeight;
-      const dh = 68;
-      const dw = dh * aspect;
-      ctx.drawImage(this.assets.sunKey, -dw / 2, -dh / 2, dw, dh);
+      ctx.beginPath();
+      ctx.rect(baseDrawX - 30, baseDrawY - 60, dw + 60, 60 + 263 * s);
+      ctx.clip();
+
+      ctx.translate(pivotX, pivotY);
+      ctx.translate(-seat * 10 * s, seat * 36 * s);
+      ctx.rotate(-seat * 0.24);
+      if (t >= 3.95) {
+        ctx.scale(Math.cos(motion.screwSpin) * 0.28 + 0.72, 1);
+      }
+      ctx.drawImage(this.assets.sunKeyBlade, -191 * s, -250 * s, dw, dh);
       ctx.restore();
+    } else if (isImgOk(this.assets.sunKeyStuck)) {
+      ctx.drawImage(this.assets.sunKeyStuck, baseDrawX, baseDrawY + seat * 6, dw, dh);
     }
 
-    // 2. Tragic Hero Animation:
-    // 0.0..2.7s: Strenuous cranking effort (leaning hard toward Giant Screw, bright sparks)
-    // 2.7..3.4s: Wind-up snaps empty! Light vanishes abruptly, recoils back onto knees
-    // 3.4..6.0s: Collapses emotionally onto deck & goes still while final ember fades
+    // 2. Autonomous Hero Choreography (zero player input required):
+    // 0.00..0.55s: Hero leaps onto the top of the wedged key
+    // 0.55..4.25s: 4 bounces up & down on top of the stuck key until it clicks flush into place at 3.95s
+    // 4.25..4.85s: Drops down beside the locked pedestal socket as chest glow dies
+    // 4.85..7.20s: Plays 4-frame heroShutoff[0..3] collapsing & turning pitch black right on the deck
     const hFrames = this.assets.hero;
-    const baseCx = p.x + p.w / 2;
-    const by = deckY;
+    let heroX = keyLandingX;
+    let footY = keyTopY;
+    let scaleX = 1;
+    let scaleY = 1;
+    let rot = 0;
+    let glowA = 0.72;
+    let frame = hFrames.idle[0];
+    let shutoffIdx = -1;
 
-    ctx.save();
-    if (t < 2.7) {
-      const strainOsc = Math.sin(t * 22);
-      const cx = baseCx + 8 + strainOsc * 1.5;
-      this.drawGlow(ctx, this.glowAmber, cx, by - 26, 62, 0.72);
-      ctx.translate(cx, by);
-      ctx.scale(1, 0.96 + Math.abs(strainOsc) * 0.04);
-      ctx.rotate(0.22 + strainOsc * 0.05);
-      const frame = hFrames.walk[Math.floor(t * 10) % hFrames.walk.length];
-      if (isImgOk(frame)) {
-        const drawSize = 66;
-        const footOffset = (8 / 176) * drawSize;
-        ctx.drawImage(frame, -drawSize / 2, -drawSize + footOffset + 1, drawSize, drawSize);
-      }
-      // Effort sparks flying off hero's key/hands
-      if (Math.sin(t * 29) > 0.72) {
-        ctx.fillStyle = "#ffe599";
-        ctx.beginPath();
-        ctx.arc(24, -36, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else if (t < 3.5) {
-      // Sudden wind-up empty shock & stagger back
-      const u = (t - 2.7) / 0.8;
-      const cx = baseCx + 8 - u * 16;
-      const faint = Math.max(0, 1 - u);
-      if (faint > 0.05) {
-        this.drawGlow(ctx, this.glowAmber, cx, by - 24, 42, faint * 0.35);
-      }
-      ctx.translate(cx, by + u * 5);
-      ctx.rotate(-0.18 * u);
-      const frame = hFrames.hurt[0] ?? hFrames.idle[0];
-      if (isImgOk(frame)) {
-        const drawSize = 66;
-        const footOffset = (8 / 176) * drawSize;
-        ctx.drawImage(frame, -drawSize / 2, -drawSize + footOffset + 1, drawSize, drawSize);
-      }
-    } else if (t < 4.55) {
-      // Dropping helplessly to knees, chest dark
-      const u = (t - 3.5) / 1.05;
-      const cx = baseCx - 8 - u * 4;
-      const dropY = by + 4 + u * 8;
-      ctx.translate(cx, dropY);
-      ctx.rotate(-0.18 - u * 0.55);
-      ctx.globalAlpha = 0.94 - u * 0.06;
-      const frame = hFrames.hurt[Math.min(3, 1 + Math.floor(u * 2.5))] ?? hFrames.idle[0];
-      if (isImgOk(frame)) {
-        const drawSize = 65;
-        const footOffset = (8 / 176) * drawSize;
-        ctx.drawImage(frame, -drawSize / 2, -drawSize + footOffset + 1, drawSize, drawSize);
-      }
-    } else {
-      // Collapsed lifeless & motionless on Summit Terrace while single dying ember rises
-      const u = Math.min(1, (t - 4.55) / 1.3);
-      const cx = baseCx - 14;
-      ctx.save();
-      ctx.translate(cx, by - 8);
-      if (isImgOk(this.assets.heroRest)) {
-        const aspect = this.assets.heroRest.naturalWidth / this.assets.heroRest.naturalHeight;
-        const dh = 46;
-        const dw = dh * aspect;
-        ctx.rotate(-0.22 - u * 0.14);
-        ctx.globalAlpha = 0.85;
-        ctx.drawImage(this.assets.heroRest, -dw / 2, -dh + 12, dw, dh);
+    if (t < 0.55) {
+      const u = t / 0.55;
+      heroX = this.endingStartX + (keyLandingX - this.endingStartX) * u;
+      const baseLineY = deckY + (keyTopY - deckY) * u;
+      footY = baseLineY - Math.sin(u * Math.PI) * 52;
+      frame = u < 0.18 ? hFrames.jumpPrep : hFrames.jumpAir;
+      scaleX = u < 0.18 ? 1.12 : 0.92;
+      scaleY = u < 0.18 ? 0.88 : 1.08;
+    } else if (t < 4.25) {
+      const bounces: Array<{ s: number; h: number; e: number; arc: number; glow: number }> = [
+        { s: 0.55, h: 1.15, e: 1.45, arc: 42, glow: 0.66 },
+        { s: 1.45, h: 2.1, e: 2.38, arc: 44, glow: 0.48 },
+        { s: 2.38, h: 3.05, e: 3.3, arc: 46, glow: 0.3 },
+        { s: 3.3, h: 3.95, e: 4.25, arc: 54, glow: 0.14 },
+      ];
+      const b = bounces.find((item) => t <= item.e) ?? bounces[bounces.length - 1];
+      glowA = b.glow;
+      heroX = keyLandingX + (t > b.h ? 0 : Math.sin(t * 14) * 1.5);
+      if (t <= b.h) {
+        const u = (t - b.s) / (b.h - b.s);
+        footY = keyTopY - Math.sin(u * Math.PI) * b.arc;
+        frame = hFrames.jumpAir;
+        scaleX = 0.92;
+        scaleY = 1.09;
+        rot = Math.sin(u * Math.PI) * -0.06;
       } else {
-        const fallFrame = hFrames.hurt[3] ?? hFrames.idle[0];
-        if (isImgOk(fallFrame)) {
-          ctx.rotate(-1.35);
-          ctx.globalAlpha = 0.85;
-          ctx.drawImage(fallFrame, -30, -30, 60, 60);
+        const u = (t - b.h) / (b.e - b.h);
+        const sq = Math.sin(u * Math.PI);
+        footY = keyTopY + 3 * sq;
+        scaleX = 1 + 0.18 * sq;
+        scaleY = 1 - 0.18 * sq;
+        frame = hFrames.land;
+        if (b === bounces[3]) {
+          glowA = Math.max(0, 0.14 * (1 - u));
         }
       }
-      ctx.restore();
+    } else if (t < 4.85) {
+      const u = (t - 4.25) / 0.6;
+      heroX = keyLandingX + (3492 - keyLandingX) * u;
+      footY = keyTopY + (deckY - keyTopY) * u - Math.sin(u * Math.PI) * 28;
+      rot = -0.1 * u;
+      glowA = Math.max(0, 0.12 * (1 - u * 1.6));
+      frame = hFrames.hurt[0] ?? hFrames.idle[0];
+    } else {
+      heroX = 3492;
+      footY = deckY;
+      glowA = 0;
+      const stT = t - 4.85;
+      shutoffIdx = stT < 0.48 ? 0 : stT < 0.96 ? 1 : stT < 1.44 ? 2 : 3;
+    }
 
-      // Final tiny amber soul spark lifting slowly from chest & fading out
-      const sparkU = Math.min(1, (t - 4.55) / 1.8);
-      if (sparkU < 1) {
-        const sx = cx + Math.sin(t * 4) * 5;
-        const sy = by - 22 - sparkU * 48;
-        ctx.globalAlpha = (1 - sparkU) * 0.9;
+    ctx.save();
+    if (shutoffIdx >= 0) {
+      const sf = this.assets.heroShutoff[shutoffIdx];
+      if (isImgOk(sf)) {
+        const aspect = sf.naturalWidth / sf.naturalHeight;
+        const sh = 62;
+        const sw = sh * aspect;
+        if (shutoffIdx === 0) {
+          this.drawGlow(ctx, this.glowAmber, heroX + 6, deckY - 22, 34, 0.25);
+        }
+        ctx.drawImage(sf, heroX - sw / 2, deckY + 2 - sh, sw, sh);
+      } else if (isImgOk(this.assets.heroRest)) {
+        const aspect = this.assets.heroRest.naturalWidth / this.assets.heroRest.naturalHeight;
+        const sh = 46;
+        const sw = sh * aspect;
+        ctx.drawImage(this.assets.heroRest, heroX - sw / 2, deckY - sh + 6, sw, sh);
+      }
+
+      // Single fading soul ember rising softly as frame 3 locks dark
+      const sparkU = Math.max(0, Math.min(1, (t - 6.0) / 1.4));
+      if (t >= 6.0 && sparkU < 1) {
+        const sx = heroX + 4 + Math.sin(t * 4) * 3;
+        const sy = deckY - 18 - sparkU * 40;
+        ctx.globalAlpha = (1 - sparkU) * 0.85;
         ctx.fillStyle = "#ffd98a";
         ctx.beginPath();
-        ctx.arc(sx, sy, 3.2 * (1 - sparkU * 0.5), 0, Math.PI * 2);
+        ctx.arc(sx, sy, 2.8 * (1 - sparkU * 0.5), 0, Math.PI * 2);
         ctx.fill();
+      }
+    } else {
+      if (glowA > 0.04) {
+        this.drawGlow(ctx, this.glowAmber, heroX, footY - 26, 56, glowA);
+      }
+      ctx.translate(heroX, footY);
+      ctx.rotate(rot);
+      ctx.scale(scaleX, scaleY);
+      if (isImgOk(frame)) {
+        const drawSize = 66;
+        const footOffset = (8 / 176) * drawSize;
+        ctx.drawImage(frame, -drawSize / 2, -drawSize + footOffset + 1, drawSize, drawSize);
       }
     }
     ctx.restore();
@@ -2777,13 +2861,13 @@ export class Game {
     ctx.globalAlpha = cityFade;
 
     // Gentle panoramic drift across the entire City of Robots (no foreground hero / no Ch6 platforms)
-    const driftU = Math.max(0, Math.min(1, (t - 6.7) / 14.5));
+    const driftU = Math.max(0, Math.min(1, (t - 7.9) / 14.5));
     const panX = (0.5 - driftU) * 18;
     const rect = this.getCoverRect(cityImg, w, h, panX, 1.035);
     ctx.drawImage(cityImg, rect.dx, rect.dy, rect.dw, rect.dh);
 
     // Morning frost haze gently clearing across the city as sun glides across sky
-    const warmClear = Math.max(0, Math.min(1, (t - 6.7) / 6.0));
+    const warmClear = Math.max(0, Math.min(1, (t - 7.9) / 6.0));
     if (warmClear < 1) {
       ctx.fillStyle = `rgba(18, 30, 56, ${(0.34 * (1 - warmClear) * cityFade).toFixed(2)})`;
       ctx.fillRect(0, 0, w, h);

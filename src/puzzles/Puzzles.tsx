@@ -491,11 +491,11 @@ function Crests({ done }: P) {
   const pairsLeft = matched.filter((v) => !v).length / 2;
 
   return (
-    <div dir="ltr" className="flex flex-col items-center justify-center gap-2.5 w-full h-full">
-      <div dir="rtl" className="text-xs sm:text-sm text-sky-200/85 tabular-nums">
+    <div dir="ltr" className="flex flex-col items-center justify-center gap-1.5 w-full h-full">
+      <div dir="rtl" className="text-xs sm:text-sm text-sky-200/85 tabular-nums shrink-0">
         جفت‌های باقی‌مانده: {fa(pairsLeft)} · حرکت‌ها: {fa(moves)}
       </div>
-      <div className="grid grid-cols-4 gap-2.5 sm:gap-4 w-[min(560px,calc((100dvh-185px)*1.9),86vw)] max-w-full">
+      <div className="grid grid-cols-4 gap-2 sm:gap-2.5 w-[min(620px,calc((100dvh-176px)*2.0),94%)] max-w-full">
         {cards.map((gem, i) => {
           const isMatched = matched[i];
           const isFlipped = isMatched || open.includes(i);
@@ -512,7 +512,7 @@ function Crests({ done }: P) {
                 if (e.detail === 0) pick(i);
               }}
               aria-label={isFlipped ? sp.name : `نشانِ بسته ${i + 1}`}
-              className={`aspect-square rounded-2xl border-2 p-2 sm:p-3 transition-all duration-150 cursor-pointer flex items-center justify-center relative overflow-hidden ${
+              className={`aspect-square rounded-2xl border-2 p-1.5 sm:p-2.5 transition-all duration-150 cursor-pointer flex items-center justify-center relative overflow-hidden ${
                 isMatched
                   ? `bg-[#162238]/90 ${sp.border} scale-[0.98]`
                   : isFlipped
@@ -720,11 +720,11 @@ function Echo({ done }: P) {
   };
 
   return (
-    <div dir="ltr" className={`flex flex-col items-center justify-center gap-2.5 w-full h-full ${bad ? "shake" : ""}`}>
-      <div dir="rtl" className="text-xs sm:text-sm text-violet-200/80 tabular-nums">
+    <div dir="ltr" className={`flex flex-col items-center justify-center gap-3 w-full h-full ${bad ? "shake" : ""}`}>
+      <div dir="rtl" className="text-xs sm:text-base text-violet-200/85 font-bold tabular-nums">
         {phase === "show" ? "گوش کن و ببین..." : `تکرار کن: ${fa(idx)}/${fa(seq.length)}`} · دور {fa(seq.length - startLen + 1)}/{fa(maxLen - startLen + 1)}
       </div>
-      <div className="grid grid-cols-2 gap-3 w-[min(320px,calc(100dvh-195px),72vw)] max-w-full">
+      <div className="grid grid-cols-4 gap-2.5 sm:gap-5 w-[min(820px,calc((100dvh-148px)*4.2),96%)] max-w-full">
         {ECHO_SPRITES.map((p, i) => {
           const active = lit === i;
           return (
@@ -739,10 +739,10 @@ function Echo({ done }: P) {
                 if (e.detail === 0) press(i);
               }}
               aria-label={`نشانه ${p.name}`}
-              className="aspect-square rounded-2xl p-2 transition-all duration-100 active:scale-95 cursor-pointer flex items-center justify-center"
+              className="aspect-square rounded-2xl p-1 sm:p-2 transition-all duration-100 active:scale-95 cursor-pointer flex items-center justify-center"
               style={{
                 transform: active ? "scale(1.06)" : "scale(1)",
-                filter: active ? `brightness(1.35) drop-shadow(0 0 16px ${p.glow})` : "brightness(0.76)",
+                filter: active ? `brightness(1.35) drop-shadow(0 0 18px ${p.glow})` : "brightness(0.76)",
               }}
             >
               <img src={p.src} alt="" aria-hidden="true" className="w-full h-full object-contain pointer-events-none" />
@@ -794,7 +794,7 @@ function Order({ done }: P) {
       <div className="text-xs sm:text-base text-violet-200/90 font-bold">
         {desc ? "از راست به چپ، از پُر تا تهی بچین" : "از راست به چپ، از تهی تا پُر بچین"}
       </div>
-      <div className="flex items-center justify-center gap-2.5 sm:gap-5">
+      <div className="w-full max-w-[min(660px,96%)] grid grid-cols-5 gap-1.5 sm:gap-4 px-1">
         {arr.map((v, i) => (
           <button
             key={i}
@@ -807,7 +807,7 @@ function Order({ done }: P) {
               if (e.detail === 0) click(i);
             }}
             aria-label={`جام معجون ${i + 1}`}
-            className={`relative w-[min(118px,16vw)] h-[min(230px,calc(100dvh-190px))] rounded-2xl border-2 p-2 sm:p-3 flex items-center justify-center transition-all duration-120 cursor-pointer ${
+            className={`relative w-full h-[min(220px,calc(100dvh-185px))] rounded-2xl border-2 p-1.5 sm:p-2.5 flex items-center justify-center transition-all duration-120 cursor-pointer ${
               sel === i
                 ? "border-amber-300 -translate-y-2 bg-amber-200/15 shadow-[0_0_16px_rgba(255,210,122,0.6)]"
                 : v === targetArr[i] && win
@@ -1091,7 +1091,7 @@ export function PuzzleModal({ id, onSolve, onClose }: { id: PuzzleId; onSolve: (
     >
       <div
         data-testid="puzzle-panel"
-        className="panel pop w-full h-full p-3 sm:p-5 relative overflow-hidden flex flex-col justify-between"
+        className="panel pop w-full h-full p-3 sm:px-5 sm:py-3.5 md:py-5 relative overflow-hidden flex flex-col justify-between"
       >
         <div className="shrink-0">
           <div className="flex items-center justify-between gap-2 mb-1">

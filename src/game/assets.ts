@@ -55,6 +55,11 @@ export interface GameAssets {
   // Chapter-themed exit portals & ceiling pendulum bracket
   gateChapters: HTMLImageElement[];
   pendulumMount: HTMLImageElement;
+  // Stuck key + socket & hero power-down sequence
+  sunKeyStuck: HTMLImageElement;
+  sunSocket: HTMLImageElement;
+  sunKeyBlade: HTMLImageElement;
+  heroShutoff: HTMLImageElement[];
 }
 
 function loadImg(src: string, onLoad?: () => void): HTMLImageElement {
@@ -184,6 +189,15 @@ export function createGameAssets(
       track("/sprites/gate_ch5.png"),
     ],
     pendulumMount: track("/sprites/pendulum_mount.png"),
+    sunKeyStuck: track("/sprites/sun_key_stuck.png"),
+    sunSocket: track("/sprites/sun_socket.png"),
+    sunKeyBlade: track("/sprites/sun_key_blade.png"),
+    heroShutoff: [
+      track("/sprites/hero_shutoff_0.png"),
+      track("/sprites/hero_shutoff_1.png"),
+      track("/sprites/hero_shutoff_2.png"),
+      track("/sprites/hero_shutoff_3.png"),
+    ],
   };
 
   // Preload DOM UI button/HUD assets too so the title & controls never pop in late

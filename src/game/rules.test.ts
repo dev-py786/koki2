@@ -207,13 +207,14 @@ test("5-step memory mystery avoids early sun spoilers, crests replaces scale, Ch
   assert.ok(MEMORIES[2].text.includes("کلید") && !MEMORIES[2].text.includes("خورشید"), "Memory 2 reveals the high key without spoiling sun");
   assert.ok(MEMORIES[3].text.includes("تنها"), "Memory 3 reveals hero is the only wind-up robot");
   assert.ok(MEMORIES[4].text.includes("محدود"), "Memory 4 reveals hero spring is limited");
-  assert.ok(MEMORIES[5].text.includes("خورشید"), "Memory 5 connects the key to winding the sun");
+  assert.equal(MEMORIES[5], undefined, "Memory 5 must be removed since TRUTH seal reveals all");
   assert.ok(TRUTH.includes("خورشید"), "TRUTH connects limited spring & key to winding the sun");
 
   for (const make of LEVELS) {
     const lvl = make();
     for (const o of lvl.objects) {
       assert.notEqual(o.puzzle as string, "scale", "Scale puzzle must be completely removed");
+      assert.notEqual(o.memoryId, 5, "ch5-mem-5 must be removed");
     }
   }
 

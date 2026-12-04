@@ -165,9 +165,7 @@ const ECHO_NOTES = [293.66, 369.99, 440.0, 587.33]; // D4 F#4 A4 D5 warm harp no
 
 export const sfx = {
   jump(): void {
-    // Tactile coil spring release + soft air whoosh
-    warmTone(jitter(195), 0.14, "sine", 0.08, 360, 0, 1200);
-    softNoise(0.09, 0.03, 950, 0.9, 0.01);
+    // Jump sound removed for cleaner, quieter platforming audio
   },
   spring(): void {
     warmTone(175, 0.24, "sine", 0.095, 560, 0, 1600);
