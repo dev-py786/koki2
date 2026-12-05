@@ -955,7 +955,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ---------- ENDING: story captions under each baked cinematic frame (non-interruptible flow) ---------- */}
+      {/* ---------- ENDING: consistent story captions for every cinematic frame ---------- */}
       {ending === "cine" && (
         <div className="absolute inset-x-0 bottom-[6.5%] z-30 flex flex-col items-center gap-2 px-6 pointer-events-none">
           {(() => {
@@ -966,10 +966,20 @@ export default function App() {
             return (
               <p
                 key={idx}
-                style={{ opacity: alpha, transition: "opacity 150ms linear" }}
-                className="text-center font-semibold px-5 py-2.5 rounded-2xl bg-black/55 text-amber-50 drop-shadow-[0_2px_8px_#000] max-w-2xl text-sm sm:text-lg leading-7"
+                style={{
+                  opacity: alpha,
+                  transition: "opacity 150ms linear",
+                  color: "#f3e9d2",
+                  fontSize: "clamp(0.82rem, 1.25vw, 1.05rem)",
+                  fontWeight: 600,
+                  lineHeight: 1.8,
+                  letterSpacing: "normal",
+                  textAlign: "center",
+                  textShadow: "0 2px 8px rgba(0, 0, 0, 0.95)",
+                }}
+                className="w-fit max-w-2xl rounded-2xl bg-black/55 px-5 py-2.5"
               >
-                <span className="fade-up inline-block">{ENDING_ART[idx].caption}</span>
+                {ENDING_ART[idx].caption}
               </p>
             );
           })()}
