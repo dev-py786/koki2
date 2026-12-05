@@ -125,10 +125,11 @@ button:focus-visible {
 
 @keyframes pop {
   0% { transform: scale(0.9); opacity: 0; }
-  65% { transform: scale(1.03); opacity: 1; }
+  62% { transform: scale(1.035); opacity: 1; }
+  82% { transform: scale(0.988); }
   100% { transform: scale(1); }
 }
-.pop { animation: pop 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.pop { animation: pop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 
 @keyframes shakeX {
   0%, 100% { transform: translateX(0); }
@@ -157,6 +158,14 @@ button:focus-visible {
   100% { opacity: 0; }
 }
 .toast { animation: toastIn 2.8s ease-out both; }
+
+@keyframes cineFade {
+  0% { opacity: 0; transform: translateY(10px); }
+  10% { opacity: 1; transform: translateY(0); }
+  78% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.cine-fade { animation: cineFade 2.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
 .touch-btn {
   position: relative;
@@ -187,7 +196,7 @@ button:focus-visible {
 .shimmer-sweep { animation: shimmerSweep 1.6s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .fade-up, .pop, .heart, .spin-slow, .toast, .shimmer-sweep {
+  .fade-up, .pop, .heart, .spin-slow, .toast, .shimmer-sweep, .cine-fade {
     animation: none !important;
   }
 }

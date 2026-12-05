@@ -12,7 +12,7 @@ export interface GameAssets {
   ready: boolean;
   titleBackdrop: HTMLImageElement;
   endingSunrise: HTMLImageElement;
-  endingThawedCity: HTMLImageElement;
+  endingFrames: HTMLImageElement[];
   chBg: HTMLImageElement[];
   hero: HeroFrames;
   citizenSleep: HTMLImageElement;
@@ -51,7 +51,6 @@ export interface GameAssets {
   solarRobotAwake: HTMLImageElement;
   heroRest: HTMLImageElement;
   endingSunOrb: HTMLImageElement;
-  endingRobotAlt: HTMLImageElement;
   // Chapter-themed exit portals & ceiling pendulum bracket
   gateChapters: HTMLImageElement[];
   pendulumMount: HTMLImageElement;
@@ -61,6 +60,8 @@ export interface GameAssets {
   sunKeyBlade: HTMLImageElement;
   heroShutoff: HTMLImageElement[];
 }
+
+import { ENDING_ART } from "./endingArt";
 
 function loadImg(src: string, onLoad?: () => void): HTMLImageElement {
   const img = new Image();
@@ -106,11 +107,51 @@ export function createGameAssets(
     return img;
   };
 
+  // Ending story paintings: webp preferred, automatic .png fallback (never blocks the progress bar)
+  const endingFrames: HTMLImageElement[] = ENDING_ART.map((f) => {
+    totalCount += 1;
+    const img = new Image();
+    img.decoding = "async";
+    img.src = f.src;
+    pending.push(
+      new Promise<void>((resolve) => {
+        let settled = false;
+        const finish = () => {
+          doneCount += 1;
+          notify();
+          resolve();
+        };
+        img.addEventListener(
+          "error",
+          () => {
+            if (settled) return;
+            const pngSrc = f.src.replace(/\.webp$/, ".png");
+            if (!img.src.endsWith(pngSrc)) {
+              img.src = pngSrc;
+              return;
+            }
+            settled = true;
+            finish();
+          },
+        );
+        img.addEventListener(
+          "load",
+          () => {
+            if (settled) return;
+            settled = true;
+            finish();
+          },
+        );
+      }),
+    );
+    return img;
+  });
+
   const assets: GameAssets = {
     ready: false,
     titleBackdrop: track("/assets/aistudio/_1___0acdeccf.png"),
     endingSunrise: track("/assets/aistudio/_2__4c3c779c.png"),
-    endingThawedCity: track("/assets/aistudio/Sunrise_Over_the_Clockwork_City_fe6a195e.png"),
+    endingFrames,
     chBg: [
       track("/assets/aistudio/_3___6a6052e0.png"),
       track("/assets/aistudio/_4__ca255a92.png"),
@@ -180,7 +221,6 @@ export function createGameAssets(
     solarRobotAwake: track("/sprites/solar_robot_awake.png"),
     heroRest: track("/sprites/hero_rest.png"),
     endingSunOrb: track("/sprites/ending_sun_orb.png"),
-    endingRobotAlt: track("/sprites/ending_robot_alt.png"),
     gateChapters: [
       track("/sprites/gate_ch1.png"),
       track("/sprites/gate_ch2.png"),
