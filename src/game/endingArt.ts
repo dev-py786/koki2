@@ -1,6 +1,5 @@
-// Ending cinematic registry + timeline (single source of truth for engine & UI)
-// The five story paintings live in public/assets/ending/ as frame1.webp ... frame5.webp
-// (a frameN.png fallback is attempted automatically if the webp is missing).
+// Ending cinematic registry + timeline (single source of truth for engine & UI).
+// The five story paintings are PNG files in public/assets/ending/ (1a.png ... 5a.png).
 
 export interface EndingFrame {
   src: string;
@@ -9,35 +8,34 @@ export interface EndingFrame {
 
 export const ENDING_ART: EndingFrame[] = [
   {
-    src: "/assets/ending/frame1.webp",
+    src: "/assets/ending/1a.png",
     caption:
-      "شهری که یخ بسته بود، خوابِ ربات‌ها را هم با خودش گرفت؛ سال‌ها بود هیچ‌کس صدای طلوع را نشنیده بود.",
+      "سرما، شهر را در سکوتی بی‌پایان فرو برده بود؛ ربات‌ها در دل یخ‌ها، آخرین خاطرهٔ روزهای روشن را به خواب سپرده بودند.",
   },
   {
-    src: "/assets/ending/frame2.webp",
+    src: "/assets/ending/2a.png",
     caption:
-      "و آنگاه از پشتِ کوه‌ها، اولین نوکِ خورشید سر کشید؛ کلیدِ کوکِ خورشید سرِ جایش نشسته بود.",
+      "کوکی آخرین نیروی باقی‌مانده‌اش را جمع کرد و کلید خورشید را تا انتها چرخاند؛ آن‌سوی کوه‌ها، نخستین خط نور پدیدار شد.",
   },
   {
-    src: "/assets/ending/frame3.webp",
+    src: "/assets/ending/3a.png",
     caption:
-      "نور، یخِ برج‌ها را آب کرد و قطره‌ها مثل اولین نت‌های یک آهنگِ تازه روی سنگ‌ها چکیدند.",
+      "نخستین پرتوها بر برج‌ها نشستند. یخ‌ها ترک برداشتند و قطره‌ها، آرام‌آرام، سکوت شهر را شکستند.",
   },
   {
-    src: "/assets/ending/frame4.webp",
+    src: "/assets/ending/4a.png",
     caption:
-      "خورشید بالا آمد؛ چرخ‌دنده‌های شهر دوباره چرخیدند و صفحه‌های خورشیدی یکی‌یکی برق زدند.",
+      "چرخ‌دنده‌های عظیم دوباره به حرکت درآمدند؛ نور به پنجره‌ها رسید و قلب‌های خاموش، یکی پس از دیگری روشن شدند.",
   },
   {
-    src: "/assets/ending/frame5.webp",
+    src: "/assets/ending/5a.png",
     caption:
-      "و رباتِ کوچکِ کوکی با یخِ آب‌شده روی سینه‌اش، اولین لبخندِ صبح را بر چهره داشت؛ آخرین کوک به خانه رسیده بود.",
+      "شهر دوباره زنده شد؛ اما بر فراز برج، کوکی بی‌حرکت مانده بود. او آخرین کوکش را برای طلوع بخشیده بود.",
   },
 ];
 
 // ---- Cinematic timeline (seconds from ending start) ----
-// Act 1 (in-world key seating, 0..6s) -> fade to black -> 5 baked images with
-// crossfades + story captions. Entire flow is non-interruptible.
+// Act 1 (in-world key seating, 0..6s) -> fade to black -> 5 story paintings.
 export const ENDING_FADE_START = 6.0;
 export const ENDING_FADE_DUR = 0.85;
 export const ENDING_CINE_START = 7.0;
@@ -67,7 +65,7 @@ export function endingFrameAlpha(index: number, t: number): number {
   return k * k * (3 - 2 * k);
 }
 
-/** Index of the frame currently visible (or about to fade in) at time t, else -1. */
+/** Index of the frame currently visible (or about to fade in) at time `t`, else -1. */
 export function endingFrameIndexAt(t: number): number {
   for (let i = ENDING_ART.length - 1; i >= 0; i--) {
     if (t >= endingFrameStart(i)) return i;
@@ -75,7 +73,7 @@ export function endingFrameIndexAt(t: number): number {
   return -1;
 }
 
-/** Gentle Ken-Burns progress (0..1) for a frame at time t. */
+/** Gentle Ken-Burns progress (0..1) for a frame at time `t`. */
 export function endingFrameZoomProgress(index: number, t: number): number {
   const u = Math.max(0, Math.min(1, (t - endingFrameStart(index)) / ENDING_FRAME_DUR));
   return u * u * (3 - 2 * u);
