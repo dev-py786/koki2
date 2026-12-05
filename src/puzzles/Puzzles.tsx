@@ -957,7 +957,7 @@ function Pulse({ done }: P) {
           <circle cx={150} cy={167} r={11} fill="#d9a441" stroke="#3a200a" strokeWidth={2} />
         </svg>
       </div>
-      <div dir="rtl" className="flex items-center gap-3">
+      <div dir="rtl" className="flex items-center justify-center gap-3">
         <div dir="ltr" className="flex gap-2">
           {[0, 1, 2].map((i) => (
             <span
@@ -968,7 +968,6 @@ function Pulse({ done }: P) {
             />
           ))}
         </div>
-        <span className="text-xs sm:text-sm text-amber-200/80">هر جای صفحه ضربه بزن</span>
       </div>
     </div>
   );
