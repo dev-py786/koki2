@@ -107,45 +107,8 @@ export function createGameAssets(
     return img;
   };
 
-  // Ending story paintings: webp preferred, automatic .png fallback (never blocks the progress bar)
-  const endingFrames: HTMLImageElement[] = ENDING_ART.map((f) => {
-    totalCount += 1;
-    const img = new Image();
-    img.decoding = "async";
-    img.src = f.src;
-    pending.push(
-      new Promise<void>((resolve) => {
-        let settled = false;
-        const finish = () => {
-          doneCount += 1;
-          notify();
-          resolve();
-        };
-        img.addEventListener(
-          "error",
-          () => {
-            if (settled) return;
-            const pngSrc = f.src.replace(/\.webp$/, ".png");
-            if (!img.src.endsWith(pngSrc)) {
-              img.src = pngSrc;
-              return;
-            }
-            settled = true;
-            finish();
-          },
-        );
-        img.addEventListener(
-          "load",
-          () => {
-            if (settled) return;
-            settled = true;
-            finish();
-          },
-        );
-      }),
-    );
-    return img;
-  });
+  // Ending story paintings are PNG assets; track them like the other game images.
+  const endingFrames: HTMLImageElement[] = ENDING_ART.map((frame) => track(frame.src));
 
   const assets: GameAssets = {
     ready: false,
