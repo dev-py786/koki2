@@ -17,20 +17,13 @@ import {
   type GraphicsQuality,
 } from "./game/storage";
 import { PuzzleModal } from "./puzzles/Puzzles";
+import { ENDING_ART, ENDING_TOTAL, endingFrameAlpha, endingFrameIndexAt } from "./game/endingArt";
 
 type Screen = "menu" | "game" | "credits";
 type Ending = null | "cine" | "menu" | "watch" | "credits";
 
 const CH_NAMES = LEVELS.map((f) => f().name);
 const CH_GOALS = LEVELS.map((f) => f().goal);
-const END_LINES = [
-  { t: 0.4, s: "کلیدِ کوک در جایگاهش گیر کرده است؛ بدونِ درنگ روی آن می‌پری تا جا بیفتد..." },
-  { t: 3.6, s: "با آخرین ضربه، کلید سرِ جایش قفل می‌شود و چرخِ دندهٔ خورشید می‌لرزد..." },
-  { t: 5.0, s: "هم‌زمان با حرکتِ خورشید، کوکِ خودت تمام می‌شود و آرام خاموش می‌شوی." },
-  { t: 9.2, s: "یخِ شهرِ ربات‌ها آب می‌شود و صفحه‌های خورشیدیِ آن‌ها از نو می‌درخشند." },
-  { t: 13.6, s: "ربات‌ها در جای‌جایِ شهر بیدار می‌شوند و با حیرت به یکدیگر می‌نگرند؛ هیچ‌کدام نمی‌داند چگونه زنده شده است." },
-  { t: 18.4, s: "طلوعِ تازه آغاز شده و آخرین کوک وظیفه‌اش را به پایان رسانده است." },
-];
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -206,7 +199,7 @@ export default function App() {
       endingTick: (t) => {
         if (st.current.ending !== "cine") return;
         setEndT((prev) => (Math.abs(t - prev) >= 0.08 ? t : prev));
-        if (t > 23.2) {
+        if (t > ENDING_TOTAL) {
           setEnding("menu");
           const g2 = gameRef.current!;
           syncBest(g2.run.score);
@@ -688,7 +681,7 @@ export default function App() {
       {/* ---------- CHAPTER INTRO BANNER (Highest Z-order, pauses gameplay until gone) ---------- */}
       {intro !== null && playing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060913]/72 backdrop-blur-sm pointer-events-auto px-4">
-          <div className="text-center fade-up hud-cluster px-8 py-5 max-w-lg">
+          <div className="text-center cine-fade hud-cluster px-8 py-5 max-w-lg">
             <div className="text-amber-300/85 text-sm">فصل {fa(intro + 1)}</div>
             <div className="font-display text-4xl sm:text-6xl text-amber-100 my-1.5">{CH_NAMES[intro]}</div>
             <div className="text-amber-50/85 text-sm sm:text-base">{CH_GOALS[intro]}</div>
@@ -834,11 +827,11 @@ export default function App() {
 
       {memory !== null && (
         <div
-          className="absolute inset-0 z-40 flex items-center justify-center bg-[#0a0418]/85 p-4"
+          className="absolute inset-0 z-40 flex items-center justify-center bg-[#0a0418]/85 p-3"
           onClick={() => setMemory(null)}
         >
           <div
-            className="panel pop p-5 sm:p-7 w-full max-w-md text-center"
+            className="panel pop p-4 sm:p-6 w-full max-w-md text-center max-h-[94dvh] overflow-y-auto"
             style={{ borderColor: "#d6a8ff88" }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -846,14 +839,14 @@ export default function App() {
               src="/sprites/memory_shard.png"
               alt=""
               aria-hidden="true"
-              className="w-14 h-14 object-contain mx-auto mb-2 drop-shadow-[0_0_16px_rgba(214,168,255,0.75)]"
+              className="w-[clamp(2.4rem,10dvh,3.5rem)] h-[clamp(2.4rem,10dvh,3.5rem)] object-contain mx-auto mb-1.5 sm:mb-2 drop-shadow-[0_0_16px_rgba(214,168,255,0.75)]"
             />
-            <div className="text-violet-300/80 text-sm">
+            <div className="text-violet-300/80 text-xs sm:text-sm">
               {`پارهٔ خاطره ${fa(memory)} از ${fa(4)}`}
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-violet-100 my-1.5">{MEMORIES[memory].title}</h2>
-            <p className="text-violet-50/90 text-sm sm:text-base leading-7">{MEMORIES[memory].text}</p>
-            <button type="button" className="btn mt-4" onClick={() => setMemory(null)}>
+            <h2 className="text-xl sm:text-3xl font-black text-violet-100 my-1 sm:my-1.5">{MEMORIES[memory].title}</h2>
+            <p className="text-violet-50/90 text-[13px] sm:text-base leading-6 sm:leading-7">{MEMORIES[memory].text}</p>
+            <button type="button" className="btn mt-3 sm:mt-4" onClick={() => setMemory(null)}>
               به یاد آوردم
             </button>
           </div>
@@ -861,18 +854,18 @@ export default function App() {
       )}
 
       {truth && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#0a0418]/85 p-4">
-          <div className="panel pop p-5 sm:p-7 w-full max-w-md text-center" style={{ borderColor: "#d6a8ff88" }}>
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#0a0418]/85 p-3">
+          <div className="panel pop p-4 sm:p-6 w-full max-w-md text-center max-h-[94dvh] overflow-y-auto" style={{ borderColor: "#d6a8ff88" }}>
             <img
               src="/sprites/truth_seal.png"
               alt=""
               aria-hidden="true"
-              className="w-16 h-16 object-contain mx-auto mb-2 drop-shadow-[0_0_18px_rgba(192,132,252,0.85)]"
+              className="w-[clamp(2.6rem,11dvh,4rem)] h-[clamp(2.6rem,11dvh,4rem)] object-contain mx-auto mb-1.5 sm:mb-2 drop-shadow-[0_0_18px_rgba(192,132,252,0.85)]"
             />
-            <div className="text-violet-300/80 text-sm mb-1">مُهر شکست</div>
-            <h2 className="text-2xl sm:text-3xl font-black text-violet-100 mb-2">حقیقتِ خاطره</h2>
-            <p className="text-violet-50/90 text-sm sm:text-base leading-7">{TRUTH}</p>
-            <button type="button" className="btn mt-4" onClick={() => setTruth(false)}>
+            <div className="text-violet-300/80 text-xs sm:text-sm mb-1">مُهر شکست</div>
+            <h2 className="text-xl sm:text-3xl font-black text-violet-100 mb-2">حقیقتِ خاطره</h2>
+            <p className="text-violet-50/90 text-[13px] sm:text-base leading-6 sm:leading-7">{TRUTH}</p>
+            <button type="button" className="btn mt-3 sm:mt-4" onClick={() => setTruth(false)}>
               ادامه
             </button>
           </div>
@@ -962,27 +955,30 @@ export default function App() {
         </div>
       )}
 
-      {/* ---------- ENDING: Subtitles ONLY during cinematic ---------- */}
+      {/* ---------- ENDING: story captions under each baked cinematic frame (non-interruptible flow) ---------- */}
       {ending === "cine" && (
-        <div className="absolute inset-x-0 bottom-[7%] z-30 flex flex-col items-center gap-2 px-6 pointer-events-none">
-          {END_LINES.filter((l) => endT >= l.t)
-            .slice(-1)
-            .map((l) => (
+        <div className="absolute inset-x-0 bottom-[6.5%] z-30 flex flex-col items-center gap-2 px-6 pointer-events-none">
+          {(() => {
+            const idx = endingFrameIndexAt(endT);
+            if (idx < 0) return null;
+            const alpha = endingFrameAlpha(idx, endT);
+            if (alpha <= 0.02) return null;
+            return (
               <p
-                key={l.t}
-                className={`fade-up text-center font-semibold px-5 py-2.5 rounded-2xl bg-black/55 text-amber-50 drop-shadow-[0_2px_8px_#000] max-w-2xl ${
-                  l.t > 12 ? "text-xl sm:text-2xl text-amber-100 font-black" : "text-sm sm:text-lg"
-                }`}
+                key={idx}
+                style={{ opacity: alpha, transition: "opacity 150ms linear" }}
+                className="text-center font-semibold px-5 py-2.5 rounded-2xl bg-black/55 text-amber-50 drop-shadow-[0_2px_8px_#000] max-w-2xl text-sm sm:text-lg leading-7"
               >
-                {l.s}
+                <span className="fade-up inline-block">{ENDING_ART[idx].caption}</span>
               </p>
-            ))}
+            );
+          })()}
         </div>
       )}
 
       {ending === "menu" && (
         <div className="absolute inset-0 z-30 flex items-center justify-center p-4 bg-black/45">
-          <div className="panel pop p-5 sm:p-7 w-full max-w-md text-center">
+          <div className="panel pop p-5 sm:p-7 w-full max-w-md text-center max-h-[94dvh] overflow-y-auto">
             <h2 className="font-display text-4xl sm:text-5xl text-amber-100">طلوع</h2>
             <p className="text-amber-50/85 text-sm sm:text-base leading-7 mt-2">
               خورشید دوباره می‌چرخد؛ برای شهری که صبح را از یاد برده بود.
