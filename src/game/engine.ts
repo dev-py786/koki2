@@ -20,6 +20,17 @@ import {
   type Rect,
 } from "./rules";
 import { fa, loadSettings, writeSave, type GraphicsQuality, type SaveData } from "./storage";
+import {
+  ENDING_CINE_START,
+  ENDING_FADE_DUR,
+  ENDING_FADE_START,
+  endingFrameAlpha,
+  endingFrameIndexAt,
+  endingFrameZoomProgress,
+} from "./endingArt";
+
+/** Once the hero steps onto the Sun-Cog summit, flying robots become friendly & harmless. */
+const SUN_SUMMIT_X = 3180;
 
 export interface Hud {
   chapter: number;
@@ -159,6 +170,9 @@ export class Game {
     keyAngle: 0,
     sx: 1,
     sy: 1,
+    sxv: 0,
+    syv: 0,
+    lean: 0,
     scarfPhase: 0,
     blinkTimer: 2.5,
     jumpTimer: 0,
@@ -173,6 +187,9 @@ export class Game {
   private endingT = 0;
   private endingStartX = 3482;
   private endingBeat = 0;
+  private lastCineFrame = -1;
+  private lookX = 0;
+  private rings: Array<{ x: number; y: number; r: number; life: number; maxLife: number }> = [];
   private unlockedIds = new Set<string>();
   private solvedIds = new Set<string>();
   private warmOilTimer = 0;
@@ -393,6 +410,7 @@ export class Game {
     this.endingT = 0;
     this.endingStartX = 3482;
     this.endingBeat = 0;
+    this.lastCineFrame = -1;
     this.paused = false;
     this.cam.x = Math.max(0, Math.min(this.level.width - this.viewW, 3560 - this.viewW * 0.5));
     this.cam.y = Math.max(0, Math.min(this.level.height - this.viewH, 255 - this.viewH * 0.72));
@@ -471,6 +489,8 @@ export class Game {
     this.dronesRt.clear();
     this.iciclesRt.clear();
     this.citizensRt.clear();
+    this.rings = [];
+    this.lookX = 0;
     for (const b of this.bolts) b.active = false;
 
     this.movingRt = this.level.movingPlatforms.map((m) => ({
@@ -608,6 +628,20 @@ export class Game {
           this.endingBeat = 5;
           sfx.land();
         }
+
+        // Baked-image cinematic: soft chime when each story frame appears, sunrise swell on the last one
+        const cineIdx = endingFrameIndexAt(this.endingT);
+        if (cineIdx !== this.lastCineFrame) {
+          this.lastCineFrame = cineIdx;
+          if (cineIdx >= 0) {
+            if (cineIdx === 4) {
+              sfx.sunrise();
+            } else {
+              sfx.memory();
+            }
+          }
+        }
+
         this.cb.endingTick?.(this.endingT);
         this.updateAmbientParticles(dt);
         const targetEx = Math.max(0, Math.min(this.level.width - this.viewW, 3560 - this.viewW * 0.5));
@@ -844,17 +878,31 @@ export class Game {
         p.sx = 0.74;
         p.sy = 1.3;
         sfx.spring();
+        this.rings.push({ x: sp.x + sp.w / 2, y: sp.y, r: 6, life: 0.3, maxLife: 0.3 });
         this.spawnBurst(sp.x + sp.w / 2, sp.y, "#ffb347", 12, 160);
       }
     }
 
-    // 9. Animation & squash recovery
-    p.sx += (1 - p.sx) * Math.min(1, dt * 14);
-    p.sy += (1 - p.sy) * Math.min(1, dt * 14);
+    // 9. Animation & squash recovery (damped spring with slight overshoot for lively motion)
+    const springK = 168;
+    const springD = 12.5;
+    p.sxv += (-(p.sx - 1) * springK - p.sxv * springD) * dt;
+    p.syv += (-(p.sy - 1) * springK - p.syv * springD) * dt;
+    p.sx = Math.max(0.55, Math.min(1.6, p.sx + p.sxv * dt));
+    p.sy = Math.max(0.55, Math.min(1.6, p.sy + p.syv * dt));
     if (p.onGround && Math.abs(p.vx) > 25) {
       p.walkDist += Math.abs(p.vx) * dt;
       sfx.step();
     }
+    const leanTarget = Math.max(-1, Math.min(1, p.vx / PHYSICS.MOVE_SPEED)) * 0.07;
+    p.lean += (leanTarget - p.lean) * Math.min(1, dt * 9);
+
+    // Landing impact rings decay
+    for (const rg of this.rings) {
+      rg.r += 130 * dt;
+      rg.life -= dt;
+    }
+    this.rings = this.rings.filter((rg) => rg.life > 0);
     p.keyAngle += dt * (1.4 + (p.energy / 100) * 5.2);
     p.scarfPhase += dt * (3 + Math.abs(p.vx) * 0.025);
     p.blinkTimer -= dt;
@@ -912,12 +960,12 @@ export class Game {
     // 12. Interactive objects & pickups
     const prompt = this.updateObjects(interactJust, mobility.frostLevel);
 
-    // 13. Camera follow & particles
-    const lookAhead = p.facing * 75;
-    const targetCamX = Math.max(0, Math.min(lvl.width - this.viewW, p.x + p.w / 2 + lookAhead - this.viewW * 0.5));
+    // 13. Camera follow (softened, eased look-ahead so flips & turns glide) & particles
+    this.lookX += (p.facing * 75 - this.lookX) * Math.min(1, dt * 3.2);
+    const targetCamX = Math.max(0, Math.min(lvl.width - this.viewW, p.x + p.w / 2 + this.lookX - this.viewW * 0.5));
     const targetCamY = Math.max(0, Math.min(lvl.height - this.viewH, p.y + p.h / 2 - this.viewH * 0.54));
-    this.cam.x += (targetCamX - this.cam.x) * Math.min(1, dt * 6.5);
-    this.cam.y += (targetCamY - this.cam.y) * Math.min(1, dt * 6.5);
+    this.cam.x += (targetCamX - this.cam.x) * Math.min(1, dt * 4.6);
+    this.cam.y += (targetCamY - this.cam.y) * Math.min(1, dt * 5.4);
     this.trauma = Math.max(0, this.trauma - dt * 1.9);
 
     this.updateAmbientParticles(dt);
@@ -942,6 +990,7 @@ export class Game {
     this.player.sx = 1.22;
     this.player.sy = 0.78;
     this.player.landTimer = 0.13;
+    this.rings.push({ x: this.player.x + this.player.w / 2, y: this.player.y + this.player.h, r: 8, life: 0.34, maxLife: 0.34 });
     sfx.land();
     this.spawnBurst(this.player.x + this.player.w / 2, this.player.y + this.player.h, "#cbb89d", 6, 90);
   }
@@ -995,6 +1044,8 @@ export class Game {
       } else if (h.kind === "drone") {
         const rt = this.dronesRt.get(idx);
         if (!rt) return;
+        // Sun-Cog summit: flying robots turn friendly — they never fire & never damage the hero
+        const peaceful = this.isSunSummitZone();
         if (rt.dead) {
           rt.vy += 980 * dt;
           rt.y += rt.vy * dt;
@@ -1003,7 +1054,7 @@ export class Game {
         }
         if (rt.telegraphing > 0) {
           rt.telegraphing -= dt;
-          if (rt.telegraphing <= 0) {
+          if (rt.telegraphing <= 0 && !peaceful) {
             const dx = p.x + p.w / 2 - rt.x;
             const dy = p.y + p.h / 2 - rt.y;
             if (canDroneDetectAndFire(dx, dy, 460)) {
@@ -1023,32 +1074,34 @@ export class Game {
           rt.fireTimer -= dt;
           const dx = p.x + p.w / 2 - rt.x;
           const dy = p.y + p.h / 2 - rt.y;
-          if (rt.fireTimer <= 0 && canDroneDetectAndFire(dx, dy, 420)) {
+          if (!peaceful && rt.fireTimer <= 0 && canDroneDetectAndFire(dx, dy, 420)) {
             rt.fireTimer = h.fireInterval;
             rt.telegraphing = 0.48;
             sfx.telegraph();
           }
         }
-        const droneRect: Rect = { x: rt.x - 18, y: rt.y - 13, w: 36, h: 26 };
-        const stompResult = checkDroneStomp(hitBox, prevBottom, p.vy, droneRect);
-        if (stompResult === "stomp") {
-          rt.dead = true;
-          rt.vy = -85;
-          rt.rot = 0;
-          p.vy = PHYSICS.JUMP_VEL * 0.9;
-          p.onGround = false;
-          p.coyote = 0.08;
-          p.jumpTimer = 0.1;
-          p.sx = 0.84;
-          p.sy = 1.2;
-          this.run.score += 150;
-          this.hitstop = 0.04;
-          this.trauma = Math.min(1, this.trauma + 0.2);
-          sfx.stomp();
-          this.spawnBurst(rt.x, rt.y, "#ffb347", 14, 175);
-          this.pushHud(true);
-        } else if (stompResult === "hit") {
-          this.hurtPlayer(false);
+        if (!peaceful) {
+          const droneRect: Rect = { x: rt.x - 18, y: rt.y - 13, w: 36, h: 26 };
+          const stompResult = checkDroneStomp(hitBox, prevBottom, p.vy, droneRect);
+          if (stompResult === "stomp") {
+            rt.dead = true;
+            rt.vy = -85;
+            rt.rot = 0;
+            p.vy = PHYSICS.JUMP_VEL * 0.9;
+            p.onGround = false;
+            p.coyote = 0.08;
+            p.jumpTimer = 0.1;
+            p.sx = 0.84;
+            p.sy = 1.2;
+            this.run.score += 150;
+            this.hitstop = 0.04;
+            this.trauma = Math.min(1, this.trauma + 0.2);
+            sfx.stomp();
+            this.spawnBurst(rt.x, rt.y, "#ffb347", 14, 175);
+            this.pushHud(true);
+          } else if (stompResult === "hit") {
+            this.hurtPlayer(false);
+          }
         }
       } else if (h.kind === "icicle") {
         const rt = this.iciclesRt.get(idx);
@@ -1336,6 +1389,7 @@ export class Game {
           this.run.score += 1000;
           this.endingStartX = Math.max(3440, Math.min(3620, this.player.x));
           this.endingBeat = 0;
+          this.lastCineFrame = -1;
           this.player.x = this.endingStartX;
           this.player.y = 255 - this.player.h;
           this.player.vx = 0;
@@ -1455,16 +1509,17 @@ export class Game {
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
 
-    // 1. Sky gradient & painted backdrop
+    // 1. Sky gradient & painted backdrop (deeper, moodier sky so the hero & brass pop brighter)
     const dawnMix = this.mode === "ending" ? Math.min(1, this.endingT / 8) : 0;
+    const skyDim = this.mode === "play" ? 0.7 : 1;
     const grad = ctx.createLinearGradient(0, 0, 0, h);
     if (dawnMix > 0) {
       grad.addColorStop(0, this.lerpHex("#140b18", "#3b4275", dawnMix));
       grad.addColorStop(0.55, this.lerpHex("#2a1820", "#c46b45", dawnMix));
       grad.addColorStop(1, this.lerpHex("#362018", "#ffd085", dawnMix));
     } else {
-      grad.addColorStop(0, theme.skyTop);
-      grad.addColorStop(1, theme.skyBottom);
+      grad.addColorStop(0, this.dimHex(theme.skyTop, skyDim));
+      grad.addColorStop(1, this.dimHex(theme.skyBottom, skyDim));
     }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
@@ -1490,11 +1545,12 @@ export class Game {
       return;
     }
 
-    // Clean Act 1 -> Act 2 camera crossfade (world fades out 7.2..8.4s after 4-frame shutoff finishes, City fades in 7.9..9.1s)
+    // Act 1 -> Cinematic: after the 4-frame shutoff the whole world melts to black (6.0..6.85s),
+    // then the baked story paintings take over (timeline in endingArt.ts).
     const worldFade =
-      this.mode === "ending" ? Math.max(0, Math.min(1, 1 - (this.endingT - 7.2) / 1.2)) : 1;
-    const cityFade =
-      this.mode === "ending" ? Math.max(0, Math.min(1, (this.endingT - 7.9) / 1.2)) : 0;
+      this.mode === "ending"
+        ? Math.max(0, Math.min(1, 1 - (this.endingT - ENDING_FADE_START) / ENDING_FADE_DUR))
+        : 1;
 
     // 2. Parallax background layers (painted artwork + ending sunrise)
     if (worldFade > 0.01) {
@@ -1586,12 +1642,30 @@ export class Game {
         this.renderHazards(ctx);
       }
 
+      // 8b. Soft environment dim: platforms & props sit slightly deeper so the protagonist reads brighter
+      if (this.mode === "play") {
+        ctx.fillStyle = "rgba(6, 8, 18, 0.16)";
+        ctx.fillRect(this.cam.x - 2, this.cam.y - 2, w + 4, h + 4);
+      }
+
       // 9. Player & Ending Act 1 Tragic Collapse
       if (this.mode === "ending") {
         this.drawEndingAct1Hero(ctx);
       } else {
         this.drawPlayer(ctx);
       }
+
+      // 9b. Landing / spring impact rings (juicy ease-out feedback)
+      for (const rg of this.rings) {
+        const a = Math.max(0, rg.life / rg.maxLife);
+        ctx.globalAlpha = a * 0.75;
+        ctx.strokeStyle = "#ffe9b3";
+        ctx.lineWidth = 2.5 * a + 0.5;
+        ctx.beginPath();
+        ctx.ellipse(rg.x, rg.y, rg.r, rg.r * 0.36, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
 
       // 10. Particles
       for (const pt of this.particles) {
@@ -1608,9 +1682,9 @@ export class Game {
       ctx.restore();
     }
 
-    // 10b. Ending Act 2: Panoramic City of Robots Awakening (camera completely off fallen hero!)
-    if (this.mode === "ending" && cityFade > 0.01) {
-      this.drawCityOfRobotsAwakening(ctx, w, h, cityFade);
+    // 10b. Ending Cinematic: the 5 baked story paintings with black crossfades (robots are IN the art)
+    if (this.mode === "ending" && this.endingT >= ENDING_CINE_START) {
+      this.drawEndingCinematic(ctx, w, h);
     }
 
     // 11. Low-energy cold darkness vignette
@@ -1692,7 +1766,7 @@ export class Game {
     const chImg = this.assets.chBg[this.chIdx];
 
     if (isImgOk(chImg)) {
-      this.drawSeamlessParallaxBg(ctx, chImg, w, h, this.cam.x * 0.16, 0.94);
+      this.drawSeamlessParallaxBg(ctx, chImg, w, h, this.cam.x * 0.16, 0.62);
     }
 
     if (dawnMix > 0 && isImgOk(this.assets.endingSunrise)) {
@@ -1711,9 +1785,9 @@ export class Game {
       this.scrimWarm = warm;
 
       const dark = ctx.createLinearGradient(0, 0, 0, h);
-      dark.addColorStop(0, "rgba(6, 9, 19, 0.28)");
-      dark.addColorStop(0.55, "rgba(8, 11, 22, 0.36)");
-      dark.addColorStop(1, "rgba(5, 7, 15, 0.56)");
+      dark.addColorStop(0, "rgba(6, 9, 19, 0.36)");
+      dark.addColorStop(0.55, "rgba(8, 11, 22, 0.46)");
+      dark.addColorStop(1, "rgba(5, 7, 15, 0.66)");
       this.scrimDark = dark;
     }
     ctx.fillStyle = dawnMix > 0.3 ? this.scrimWarm : this.scrimDark;
@@ -2296,7 +2370,7 @@ export class Game {
         } else {
           const tdx = this.player.x + 14 - rt.x;
           const tdy = this.player.y + 20 - rt.y;
-          if (rt.telegraphing > 0 && tdy >= 0) {
+          if (rt.telegraphing > 0 && tdy >= 0 && !this.isSunSummitZone()) {
             ctx.strokeStyle = "rgba(255, 106, 74, 0.8)";
             ctx.lineWidth = 2;
             ctx.setLineDash([6, 4]);
@@ -2306,7 +2380,12 @@ export class Game {
             ctx.stroke();
             ctx.setLineDash([]);
           }
-          this.drawGlow(ctx, this.glowFrost, 0, 0, 44, rt.telegraphing > 0 ? 0.85 : 0.45);
+          if (this.isSunSummitZone()) {
+            // Friendly warm hum instead of hostile frost glow
+            this.drawGlow(ctx, this.glowAmber, 0, 0, 44, 0.3);
+          } else {
+            this.drawGlow(ctx, this.glowFrost, 0, 0, 44, rt.telegraphing > 0 ? 0.85 : 0.45);
+          }
         }
         if (isImgOk(this.assets.drone)) {
           ctx.scale(rt.dir, 1);
@@ -2397,14 +2476,19 @@ export class Game {
     } else if (p.landTimer > 0) {
       frame = hFrames.land;
     } else if (Math.abs(p.vx) > 22) {
-      frame = hFrames.walk[Math.floor(p.walkDist / 26) % hFrames.walk.length];
+      frame = hFrames.walk[Math.floor(p.walkDist / 30) % hFrames.walk.length];
     } else {
       frame = hFrames.idle[Math.floor(this.elapsed * 4.5) % hFrames.idle.length];
     }
 
     ctx.save();
     ctx.translate(cx, by);
-    ctx.scale(p.sx * p.facing, p.sy);
+    ctx.rotate(p.lean);
+    const idleBreath =
+      p.onGround && Math.abs(p.vx) < 22 && !p.climbing && p.landTimer <= 0
+        ? 1 + Math.sin(this.elapsed * 2.3) * 0.013
+        : 1;
+    ctx.scale(p.sx * p.facing, p.sy * idleBreath);
 
     if (isImgOk(frame)) {
       // Standardized 176x176 padded frame with feet anchored ~8px from bottom (no slow ctx.filter!)
@@ -2845,136 +2929,52 @@ export class Game {
     ctx.restore();
   }
 
-  private drawCityOfRobotsAwakening(
-    ctx: CanvasRenderingContext2D,
-    w: number,
-    h: number,
-    cityFade: number,
-  ): void {
+  private isSunSummitZone(): boolean {
+    // Once the hero reaches the Sun-Cog summit terrace, flying robots stay calm & harmless
+    return this.chIdx === 5 && this.player.x + this.player.w / 2 >= SUN_SUMMIT_X;
+  }
+
+  private drawEndingCinematic(ctx: CanvasRenderingContext2D, w: number, h: number): void {
     const t = this.endingT;
-    const cityImg = isImgOk(this.assets.endingThawedCity)
-      ? this.assets.endingThawedCity
-      : this.assets.endingSunrise;
-    if (!isImgOk(cityImg)) return;
+    const idx = endingFrameIndexAt(t);
 
     ctx.save();
-    ctx.globalAlpha = cityFade;
+    // Pure black stage between frames (requested hard black transitions)
+    ctx.fillStyle = "#04050c";
+    ctx.fillRect(0, 0, w, h);
 
-    // Gentle panoramic drift across the entire City of Robots (no foreground hero / no Ch6 platforms)
-    const driftU = Math.max(0, Math.min(1, (t - 7.9) / 14.5));
-    const panX = (0.5 - driftU) * 18;
-    const rect = this.getCoverRect(cityImg, w, h, panX, 1.035);
-    ctx.drawImage(cityImg, rect.dx, rect.dy, rect.dw, rect.dh);
+    if (idx >= 0 && idx < this.assets.endingFrames.length) {
+      const img = this.assets.endingFrames[idx];
+      const alpha = endingFrameAlpha(idx, t);
+      if (isImgOk(img) && alpha > 0.01) {
+        // Gentle Ken-Burns: slow eased zoom + alternating drift so every frame breathes
+        const zoomU = endingFrameZoomProgress(idx, t);
+        const zoom = 1.045 + 0.075 * zoomU;
+        const panDir = idx % 2 === 0 ? -1 : 1;
+        const panX = panDir * (0.5 - zoomU) * w * 0.03;
+        ctx.globalAlpha = alpha;
+        this.drawCoverImage(ctx, img, w, h, panX, zoom);
 
-    // Morning frost haze gently clearing across the city as sun glides across sky
-    const warmClear = Math.max(0, Math.min(1, (t - 7.9) / 6.0));
-    if (warmClear < 1) {
-      ctx.fillStyle = `rgba(18, 30, 56, ${(0.34 * (1 - warmClear) * cityFade).toFixed(2)})`;
-      ctx.fillRect(0, 0, w, h);
-    }
-
-    // Celestial Ornate Brass Sky-Rail & Sun Wheel sweeping across upper open skyline
-    const skyRailY = rect.dy + rect.dh * 0.135;
-    const railLeft = w * 0.08;
-    const railRight = w * 0.92;
-    ctx.save();
-    ctx.globalAlpha = cityFade * 0.88;
-    if (isImgOk(this.assets.tileBrass)) {
-      this.drawHorizTiled(ctx, this.assets.tileBrass, railLeft, skyRailY - 7, railRight - railLeft, 14);
-    } else {
-      ctx.fillStyle = "#8a5a26";
-      ctx.fillRect(railLeft, skyRailY - 5, railRight - railLeft, 10);
-    }
-    this.drawPaintedGearSprite(ctx, railLeft, skyRailY, 22, driftU * 3);
-    this.drawPaintedGearSprite(ctx, railRight, skyRailY, 22, -driftU * 3);
-    ctx.restore();
-
-    const sunSkyX = w * 0.14 + (w * 0.72) * driftU;
-    this.drawPaintedGearSprite(ctx, sunSkyX - 18, skyRailY - 5, 18, driftU * 22);
-    this.drawPaintedGearSprite(ctx, sunSkyX + 18, skyRailY - 5, 18, driftU * 22);
-    this.drawOrnateSunWheel(ctx, sunSkyX, skyRailY - 30, Math.min(84, h * 0.15), t * 0.7, 0, 0.95);
-
-    // Robots placed strictly on OPEN unoccupied walkways, bridges, courtyards & terraces of the painting
-    const awakePrimary = isImgOk(this.assets.solarRobotAwake) ? this.assets.solarRobotAwake : this.assets.citizenAwake;
-    const sleepPrimary = isImgOk(this.assets.solarRobotSleep) ? this.assets.solarRobotSleep : this.assets.citizenSleep;
-    const awakeAlt = isImgOk(this.assets.endingRobotAlt) ? this.assets.endingRobotAlt : awakePrimary;
-
-    const cityCitizens: Array<{
-      u: number;
-      v: number;
-      scale: number;
-      meltAt: number;
-      phase: number;
-      alt: boolean;
-      rangePx: number;
-    }> = [
-      // Open right wing of Left Balcony (clear of painted left-corner robot)
-      { u: 0.225, v: 0.538, scale: 0.52, meltAt: 7.5, phase: 1.4, alt: true, rangePx: 14 },
-      { u: 0.275, v: 0.555, scale: 0.48, meltAt: 8.1, phase: 0.3, alt: false, rangePx: 12 },
-      // Central arched clockwork bridge (open high walkway)
-      { u: 0.34, v: 0.62, scale: 0.38, meltAt: 8.6, phase: 0.8, alt: true, rangePx: 12 },
-      { u: 0.41, v: 0.62, scale: 0.36, meltAt: 9.2, phase: 2.5, alt: false, rangePx: 11 },
-      { u: 0.47, v: 0.63, scale: 0.35, meltAt: 9.8, phase: 1.3, alt: true, rangePx: 10 },
-      // Lower-left open stone bridge deck
-      { u: 0.305, v: 0.865, scale: 0.54, meltAt: 9.0, phase: 3.1, alt: false, rangePx: 15 },
-      { u: 0.37, v: 0.86, scale: 0.52, meltAt: 9.6, phase: 0.5, alt: true, rangePx: 14 },
-      // Central sunlit rotunda courtyard (completely open plaza!)
-      { u: 0.545, v: 0.745, scale: 0.54, meltAt: 10.2, phase: 2.1, alt: false, rangePx: 16 },
-      { u: 0.605, v: 0.752, scale: 0.5, meltAt: 10.9, phase: 1.0, alt: true, rangePx: 15 },
-      { u: 0.66, v: 0.75, scale: 0.48, meltAt: 11.4, phase: 2.7, alt: false, rangePx: 14 },
-      // Mid-right terrace (clear open stone deck to left of painted astrolabe)
-      { u: 0.735, v: 0.735, scale: 0.52, meltAt: 11.8, phase: 3.7, alt: true, rangePx: 14 },
-      { u: 0.79, v: 0.74, scale: 0.5, meltAt: 12.3, phase: 1.6, alt: false, rangePx: 13 },
-      // Upper-right tower balcony & right foreground steps (clear of painted giant foreground robot)
-      { u: 0.855, v: 0.505, scale: 0.42, meltAt: 12.6, phase: 2.9, alt: true, rangePx: 11 },
-      { u: 0.835, v: 0.845, scale: 0.6, meltAt: 13.1, phase: 0.4, alt: false, rangePx: 14 },
-    ];
-
-    const baseHeight = Math.max(40, Math.min(72, rect.dh * 0.088));
-    for (const c of cityCitizens) {
-      const thawLocal = Math.max(0, Math.min(1, (t - c.meltAt) / 1.4));
-      const awake = t >= c.meltAt + 0.85;
-      const sprite = awake ? (c.alt ? awakeAlt : awakePrimary) : sleepPrimary;
-      if (!isImgOk(sprite)) continue;
-
-      const activeT = Math.max(0, t - (c.meltAt + 1.0));
-      const cycle = activeT * 0.75 + c.phase;
-      const slowWave = Math.sin(cycle);
-      const stepOffset = awake ? Math.tanh(slowWave * 1.3) * c.rangePx * 0.6 : 0;
-      const isStepping = awake && Math.abs(Math.cos(cycle)) > 0.48 && Math.sin(cycle * 0.5) > -0.25;
-      const facing: 1 | -1 = Math.sin(cycle * 1.4 + c.phase) >= 0 ? 1 : -1;
-      const stride = isStepping ? Math.abs(Math.sin(activeT * 5.2 + c.phase)) * 2.2 * c.scale : 0;
-      const curiousTilt = awake ? Math.sin(activeT * 1.65 + c.phase) * 0.05 : 0;
-
-      const cx = rect.dx + c.u * rect.dw + stepOffset;
-      const cy = rect.dy + c.v * rect.dh;
-      const dh = baseHeight * c.scale;
-      const dw = dh * (sprite.naturalWidth / sprite.naturalHeight);
-
-      ctx.save();
-      ctx.globalAlpha = cityFade;
-
-      if (thawLocal > 0.12) {
-        const glint = thawLocal < 1 ? Math.sin(thawLocal * Math.PI) : 0.48 + 0.25 * Math.sin(t * 3 + c.phase);
-        this.drawGlow(ctx, this.glowAmber, cx, cy - dh * 0.56, dh * 0.72, Math.min(0.95, 0.36 + glint * 0.52));
+        // Soft cinematic vignette hugging the story text below
+        ctx.globalAlpha = alpha * 0.55;
+        const vig = ctx.createRadialGradient(w / 2, h / 2, h * 0.32, w / 2, h / 2, Math.max(w, h) * 0.72);
+        vig.addColorStop(0, "rgba(4, 5, 12, 0)");
+        vig.addColorStop(1, "rgba(4, 5, 12, 0.6)");
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalAlpha = 1;
       }
-
-      ctx.translate(cx, cy - stride);
-      ctx.scale(facing, 1);
-      ctx.rotate(curiousTilt);
-      ctx.drawImage(sprite, -dw / 2, -dh, dw, dh);
-
-      if (thawLocal > 0.22 && thawLocal < 1) {
-        const spark = Math.sin(thawLocal * Math.PI);
-        ctx.fillStyle = `rgba(255, 240, 175, ${(spark * 0.95).toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(-dw * 0.22, -dh * 0.64, Math.max(2, dh * 0.085 * spark), 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
     }
-
     ctx.restore();
+  }
+
+  /** Multiply a #rrggbb color's channels by f (0..1) — used to deepen the sky. */
+  private dimHex(hex: string, f: number): string {
+    const p = parseInt(hex.slice(1), 16);
+    const r = Math.round(((p >> 16) & 255) * f);
+    const g = Math.round(((p >> 8) & 255) * f);
+    const b = Math.round((p & 255) * f);
+    return `rgb(${r},${g},${b})`;
   }
 
   private lerpHex(a: string, b: string, t: number): string {
